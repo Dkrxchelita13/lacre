@@ -1,0 +1,65 @@
+
+# ============================================================
+# LACRE - Archivos excluidos del control de versiones
+# ============================================================
+
+# Secretos y configuraciones privadas
+.env
+.env.*
+!.env.example
+
+# Bases de datos SQLite y archivos auxiliares
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Boveda privada y vistas previas
+storage/
+
+# Cache y bytecode de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Pruebas y cobertura
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Herramientas de analisis
+.mypy_cache/
+.ruff_cache/
+
+# Archivos temporales y registros
+*.log
+*.tmp
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editores
+.vscode/
+.idea/
+
+# Material criptografico privado
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Distribuciones de Python
+build/
+dist/
+*.egg-info/
