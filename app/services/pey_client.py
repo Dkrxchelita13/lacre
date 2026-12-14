@@ -1,8 +1,10 @@
-
 from __future__ import annotations
 
 import json
 import re
+from decimal import Decimal, InvalidOperation, localcontext
+from datetime import timedelta
+from app.models import utc_now
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
@@ -77,6 +79,7 @@ def _decode_json(
             raw_body.decode("utf-8"),
             object_pairs_hook=_reject_duplicate_keys,
             parse_constant=_reject_json_constant,
+            parse_float=Decimal,
         )
 
         if not isinstance(payload, dict):
@@ -163,7 +166,7 @@ def _build_charge_url() -> str:
         ):
             raise ValueError
 
-        if not re.fullmatch(r"/[A-Za-z0-9_/-]+", path):
+        if path != "/codi/qr":
             raise ValueError
 
         return base + path
@@ -208,15 +211,16 @@ def create_codi_charge(deal: Deal) -> PeyChargeResult:
 
     url = _build_charge_url()
 
-    # TODO: VERIFICAR CONTRA docs.pey.mx
-    # Contrato provisional: nombres de campos, unidades monetarias
-    # y referencia comercial. No asumir compatibilidad productiva.
+    remaining = (deal.expires_at - utc_now()) // timedelta(seconds=1)
+    if remaining < 360:
+        raise PeyClientError("Lacre: vigencia insuficiente para CoDi.")
     payload = {
-        "amount_cents": deal.amount_cents,
-        "currency": deal.currency,
-        "reference": deal.id,
-        "description": f"Lacre - {deal.id}",
+        "concept": f"Lacre - {deal.id}",
+        "expiration": remaining,
+        "generateImage": False,
+        "metadata": {"dealId": deal.id},
     }
+    body_json = encode_payment_amount(payload, deal.amount_cents)
 
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -232,9 +236,11 @@ def create_codi_charge(deal: Deal) -> PeyChargeResult:
             trust_env=False,
         ) as client:
             with client.stream(
-                "POST", url, json=payload, headers=headers
+                "POST", url, content=body_json, headers=headers
             ) as response:
                 response.raise_for_status()
+                if response.status_code != 201:
+                    raise PeyClientError("Lacre: respuesta de cobro inesperada.")
 
                 body = bytearray()
 
@@ -258,11 +264,9 @@ def create_codi_charge(deal: Deal) -> PeyChargeResult:
             "Lacre: no fue posible solicitar el cobro."
         ) from None
 
-    # TODO: VERIFICAR CONTRA docs.pey.mx
-    # Confirmar estructura JSON, identificador y contenido del QR.
     charge_id = _required_string(result, "id", 128)
-    qr_payload = _required_string(result, "qr_payload", MAX_QR_LENGTH)
-    payment_url = _optional_payment_url(result.get("payment_url"))
+    qr_payload = _required_string(result, "qrString", MAX_QR_LENGTH)
+    payment_url = None
 
     return PeyChargeResult(
         charge_id=charge_id,
@@ -272,69 +276,55 @@ def create_codi_charge(deal: Deal) -> PeyChargeResult:
     )
 
 
-def parse_pey_webhook_payload(
-    raw_body: bytes,
-) -> ParsedPeyWebhook:
+def encode_payment_amount(payload: dict[str, Any], cents: int) -> bytes:
+    """Serialize the amount as an exact JSON number, never a float."""
+    if type(cents) is not int or not 1 <= cents <= 2_147_483_647:
+        raise PeyClientError("Lacre: importe invalido.")
+    if "amount" in payload:
+        raise PeyClientError("Lacre: importe duplicado.")
+    with localcontext() as ctx:
+        ctx.prec = 32
+        amount = Decimal(cents).scaleb(-2)
+    tail = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return ('{"amount":' + format(amount, '.2f') + (',' + tail[1:] if payload else '}')).encode('utf-8')
+
+
+def amount_to_cents(value: Any) -> int:
+    if type(value) not in (int, Decimal):
+        raise PeyClientError("Lacre: importe JSON invalido.")
+    try:
+        amount = Decimal(str(value))
+        if not amount.is_finite() or not Decimal('0.01') <= amount <= Decimal('21474836.47'):
+            raise ValueError
+        # as_integer_ratio is exact, even for long decimal fractions.
+        numerator, denominator = amount.as_integer_ratio()
+        cents, remainder = divmod(numerator * 100, denominator)
+        if remainder:
+            raise ValueError
+        return cents
+    except (InvalidOperation, ValueError, OverflowError):
+        raise PeyClientError("Lacre: importe de notificacion invalido.") from None
+
+
+def parse_pey_webhook_payload(raw_body: bytes) -> ParsedPeyWebhook:
     payload = _decode_json(raw_body, MAX_WEBHOOK_BYTES)
-
-    # TODO: VERIFICAR CONTRA docs.pey.mx
-    # Estructura provisional compartida con el simulador local.
-    # La firma debe verificarse ANTES de invocar este parser.
     event_type = _required_string(payload, "type", 64)
-
-    data = payload.get("data")
-
-    if not isinstance(data, dict):
-        raise PeyClientError(
-            "Lacre: datos de notificacion de pago invalidos."
-        )
-
-    # TODO: VERIFICAR CONTRA docs.pey.mx
-    external_payment_id = _required_string(data, "payment_id", 128)
-    charge_id = _required_string(data, "charge_id", 128)
-
-    amount_cents = data.get("amount_cents")
-    currency = data.get("currency")
-    status = data.get("status")
-
-    if amount_cents is not None and (
-        type(amount_cents) is not int
-        or not 1 <= amount_cents <= 2_147_483_647
-    ):
-        raise PeyClientError(
-            "Lacre: importe de notificacion invalido."
-        )
-
-    if currency is not None and (
-        not isinstance(currency, str)
-        or not re.fullmatch(r"[A-Z]{3}", currency)
-    ):
-        raise PeyClientError(
-            "Lacre: moneda de notificacion invalida."
-        )
-
-    if status is not None and not isinstance(status, str):
-        raise PeyClientError(
-            "Lacre: estado de pago invalido."
-        )
-
-    # TODO: VERIFICAR CONTRA docs.pey.mx
-    # Exigir coincidencia exacta de evento y estado.
-    is_paid = (
-        event_type == "payment.confirmed"
-        and status == "paid"
-    )
-
-    if is_paid and (amount_cents is None or currency is None):
-        raise PeyClientError(
-            "Lacre: confirmacion de pago sin importe o moneda."
-        )
-
-    return ParsedPeyWebhook(
-        event_type=event_type,
-        external_payment_id=external_payment_id,
-        charge_id=charge_id,
-        amount_cents=amount_cents,
-        currency=currency,
-        is_paid=is_paid,
-    )
+    if event_type != "codi.qr.payment_received":
+        raise PeyClientError("Lacre: evento CoDi no admitido.")
+    external_payment_id = _required_string(payload, "transactionId", 128)
+    charge_id = _required_string(payload, "codiQrId", 128)
+    _required_string(payload, "apiKeyId", 128)
+    if "bankAccountId" in payload:
+        _required_string(payload, "bankAccountId", 128)
+    if not isinstance(payload.get("concept"), str) or not isinstance(payload.get("numRef"), str):
+        raise PeyClientError("Lacre: datos CoDi invalidos.")
+    if type(payload.get("datePaid")) not in (int, Decimal) or not 0 < payload["datePaid"] <= 253402300799:
+        raise PeyClientError("Lacre: fecha de pago invalida.")
+    if "metadata" in payload and not isinstance(payload["metadata"], dict):
+        raise PeyClientError("Lacre: metadata invalida.")
+    # CoDi QR amounts are MXN by contract. Reject contradictory currency.
+    currency = payload.get("currency", "MXN")
+    if not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency):
+        raise PeyClientError("Lacre: moneda invalida.")
+    return ParsedPeyWebhook(event_type, external_payment_id, charge_id,
+                            amount_to_cents(payload.get("amount")), currency, True)

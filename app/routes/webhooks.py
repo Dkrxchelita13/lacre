@@ -117,12 +117,11 @@ def process_verified_payment_webhook(
         select(WebhookEvent).where(
             WebhookEvent.external_payment_id
             == parsed.external_payment_id,
-            WebhookEvent.processed.is_(True),
         )
     )
 
     if processed_payment is not None:
-        return {"status": "already_processed"}
+        return {"status": "already_processed" if processed_payment.processed else "already_received"}
 
     matches = db.scalars(
         select(Deal)
@@ -197,6 +196,9 @@ def process_verified_payment_webhook(
             detail="Lacre: importe o moneda incorrectos.",
         )
 
+    if deal.status in (DealStatus.PAID, DealStatus.DELIVERED):
+        return _record_duplicate_payment(db, deal, webhook_event, parsed, metadata)
+
     if deal.expires_at <= now:
         append_audit_event(
             db,
@@ -228,6 +230,9 @@ def process_verified_payment_webhook(
     )
 
     if result.rowcount != 1:
+        db.refresh(deal)
+        if deal.status in (DealStatus.PAID, DealStatus.DELIVERED):
+            return _record_duplicate_payment(db, deal, webhook_event, parsed, metadata)
         db.commit()
         return {"status": "transition_not_required"}
 
@@ -276,6 +281,27 @@ def process_verified_payment_webhook(
         "status": "processed",
         "deal_id": deal.id,
     }
+
+
+def _record_duplicate_payment(db, deal, webhook_event, parsed, metadata):
+    webhook_event.external_payment_id = parsed.external_payment_id
+    try:
+        db.flush()
+        append_audit_event(
+            db, deal_id=deal.id, event_type="DUPLICATE_PAYMENT_IGNORED",
+            actor_role="PAYMENT_PROVIDER",
+            summary="Pago adicional recibido; entrega no repetida. Requiere conciliacion.",
+            payload_sha256=metadata.payload_sha256,
+        )
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing = db.scalar(select(WebhookEvent).where(
+            WebhookEvent.external_payment_id == parsed.external_payment_id))
+        if existing is not None:
+            return {"status": "already_processed" if existing.processed else "already_received"}
+        raise
+    return {"status": "duplicate_payment_ignored"}
 
 
 @router.post("/pey")

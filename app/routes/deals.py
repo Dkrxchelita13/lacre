@@ -78,6 +78,7 @@ from app.services.files import (
 from app.services.pey_client import (
     PeyClientError,
     create_codi_charge,
+    encode_payment_amount,
 )
 from app.services.sse import deal_event_bus
 from app.routes.webhooks import (
@@ -1316,19 +1317,19 @@ def simulate_paid(
                 detail="Lacre: cobro simulado no disponible.",
             )
 
-        raw_body = json.dumps(
+        raw_body = encode_payment_amount(
             {
-                "type": "payment.confirmed",
-                "data": {
-                    "payment_id": f"sim_pay_{deal.id}",
-                    "charge_id": deal.pey_charge_id,
-                    "amount_cents": deal.amount_cents,
-                    "currency": "MXN",
-                    "status": "paid",
-                },
+                "type": "codi.qr.payment_received",
+                "transactionId": f"sim_pay_{deal.id}",
+                "codiQrId": deal.pey_charge_id,
+                "apiKeyId": "sim_local",
+                "concept": f"Lacre - {deal.id}",
+                "datePaid": int(utc_now().timestamp()),
+                "numRef": "0",
+                "metadata": {},
             },
-            separators=(",", ":"),
-        ).encode("utf-8")
+            deal.amount_cents,
+        )
 
         headers = sign_standard_webhook(
             raw_body,

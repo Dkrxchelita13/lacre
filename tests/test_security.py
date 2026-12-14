@@ -124,21 +124,20 @@ def signed_payment(
     from app.routes.webhooks import get_webhook_secret
     from app.security.webhooks import sign_standard_webhook
 
+    from app.services.pey_client import encode_payment_amount
     payload = {
-        "type": "payment.confirmed",
-        "data": {
-            "payment_id": f"pay_{uuid4().hex}",
-            "charge_id": charge_id,
-            "amount_cents": amount_cents,
-            "currency": currency,
-            "status": "paid",
-        },
+        "type": "codi.qr.payment_received",
+        "transactionId": f"pay_{uuid4().hex}",
+        "codiQrId": charge_id,
+        "apiKeyId": "test_key",
+        "concept": "Lacre test",
+        "datePaid": int(time.time()),
+        "numRef": "0",
+        "metadata": {},
     }
-
-    raw_body = json.dumps(
-        payload,
-        separators=(",", ":"),
-    ).encode("utf-8")
+    if currency != "MXN":
+        payload["currency"] = currency
+    raw_body = encode_payment_amount(payload, amount_cents)
 
     secret = (
         "invalid-test-signing-secret"
@@ -867,3 +866,66 @@ def test_forensic_chain_detects_database_tampering(
         altered.json()["broken_at_seq"]
         == broken_seq
     )
+
+
+@pytest.mark.parametrize("delivered", [False, True])
+def test_pey_additional_payment(client, csrf_headers, delivered):
+    from app.database import engine
+    from app.models import WebhookEvent
+    deal_id = create_deal(client, csrf_headers, physical=True)["deal_id"]
+    charge_id = create_charge(client, csrf_headers, deal_id)
+    body, headers = signed_payment(charge_id)
+    assert client.post("/api/webhooks/pey", content=body, headers=headers).status_code == 200
+    if delivered:
+        pin = get_delivery_pin(get_deal(client, deal_id), deal_id)
+        assert client.post(f"/api/deals/{deal_id}/verify-handoff", json={"pin": pin}, headers=csrf_headers).status_code == 200
+    before = get_deal(client, deal_id)
+    body, headers = signed_payment(charge_id)
+    response = client.post("/api/webhooks/pey", content=body, headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "duplicate_payment_ignored"
+    assert client.post("/api/webhooks/pey", content=body, headers=headers).status_code == 200
+    assert count_audit_events(deal_id, "PAYMENT_CONFIRMED") == 1
+    assert count_audit_events(deal_id, "DUPLICATE_PAYMENT_IGNORED") == 1
+    assert get_deal(client, deal_id)["status"] == before["status"]
+    with Session(engine) as db:
+        event = db.scalar(select(WebhookEvent).where(WebhookEvent.external_payment_id == json.loads(body)["transactionId"]))
+        assert event is not None and not event.processed
+
+
+def test_pey_exact_amounts(isolated_app):
+    from decimal import Decimal
+    from app.services.pey_client import amount_to_cents, encode_payment_amount, PeyClientError
+    assert encode_payment_amount({}, 1) == b'{"amount":0.01}'
+    assert amount_to_cents(Decimal("0.01")) == 1
+    assert amount_to_cents(Decimal("21474836.47")) == 2147483647
+    for value in (Decimal("0.011"), Decimal("0.010000000000000000000000000001"), True, "0.01", Decimal("NaN")):
+        with pytest.raises(PeyClientError):
+            amount_to_cents(value)
+
+
+def test_pey_create_qr_contract(isolated_app, monkeypatch):
+    import httpx
+    from datetime import timedelta
+    from types import SimpleNamespace
+    from decimal import Decimal
+    from app.models import utc_now
+    from app.services import pey_client
+    monkeypatch.setattr(pey_client.settings, "ALLOW_LOCAL_SIMULATOR", False)
+    monkeypatch.setattr(pey_client.settings, "PEY_API_KEY", "test-only")
+    monkeypatch.setattr(pey_client.settings, "PEY_CREATE_CHARGE_PATH", "/codi/qr")
+    def handler(request):
+        assert str(request.url) == "https://api.pey.mx/codi/qr"
+        assert request.headers["Authorization"] == "Bearer test-only"
+        data = json.loads(request.content, parse_float=Decimal)
+        assert data["amount"] == Decimal("0.01")
+        assert data["generateImage"] is False
+        assert 360 <= data["expiration"] <= 3600
+        return httpx.Response(201, json={"id": "AB12CD34EF", "qrString": "test-codi-payload"})
+    original = httpx.Client
+    monkeypatch.setattr(pey_client.httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handler), **kw))
+    deal = SimpleNamespace(id="a" * 32, amount_cents=1, currency="MXN", expires_at=utc_now()+timedelta(hours=1))
+    result = pey_client.create_codi_charge(deal)
+    assert result.charge_id == "AB12CD34EF"
+    assert result.qr_payload == "test-codi-payload"
+    assert result.payment_url is None and not result.simulated

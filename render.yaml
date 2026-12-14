@@ -51,7 +51,7 @@ services:
         value: https://api.pey.mx
 
       - key: PEY_CREATE_CHARGE_PATH
-        value: /v1/charges
+        value: /codi/qr
 
       - key: MAX_UPLOAD_MB
         value: "10"
