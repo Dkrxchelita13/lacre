@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="referrer" content="no-referrer">
+
+    <meta name="theme-color" content="#F8F7F4">
+
+    <meta name="description"
+          content="Lacre: bóveda criptográfica de entrega condicional.">
+
+    <title>
+        {% block title %}Lacre{% endblock %}
+    </title>
+
+    <link rel="stylesheet"
+          href="/static/css/styles.css">
+
+    <script src="/static/js/qrcode.min.js" defer></script>
+    <script src="/static/js/app.js" defer></script>
+</head>
+
+<body
+    data-page="{% block page_name %}index{% endblock %}"
+    data-simulator="{{ 'true' if simulator_enabled else 'false' }}"
+    data-deal-id="{{ deal_id | default('') }}"
+    data-seller-authenticated="{{ 'true' if seller_authenticated | default(false) else 'false' }}"
+>
+
+    <header class="topbar">
+        <div class="container topbar-inner">
+
+            <a href="/" class="brand" aria-label="Lacre, inicio">
+                <span class="brand-seal" aria-hidden="true">L</span>
+
+                <span>
+                    <span class="brand-name">
+                        {{ app_name | default('Lacre') }}
+                    </span>
+
+                    <span class="brand-subtitle">
+                        Bóveda criptográfica de entrega condicional
+                    </span>
+                </span>
+            </a>
+
+            <div class="topbar-actions">
+
+                {% if simulator_enabled %}
+                    <span class="badge badge-simulator">
+                        MODO SIMULADOR LOCAL
+                    </span>
+                {% endif %}
+
+                <a href="/"
+                   class="button button-secondary button-small">
+                    Nueva entrega
+                </a>
+
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+
+            <span>
+                Lacre · Infraestructura de confianza digital
+            </span>
+
+            <span>
+                AES-256-GCM · SHA-256 · Entrega condicional
+            </span>
+
+        </div>
+    </footer>
+
+    <div id="toast"
+         class="toast"
+         role="status"
+         aria-live="polite"
+         hidden>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block title %}Lacre · Panel del vendedor{% endblock %}
+{% block page_name %}seller{% endblock %}
+
+{% block content %}
+
+<section id="seller-auth-panel"
+         class="container-narrow"
+         {% if seller_authenticated %}hidden{% endif %}>
+
+    <div class="card card-sealed stack">
+
+        <div class="center">
+
+            <div class="seal-emblem" aria-hidden="true">L</div>
+
+            <span class="eyebrow">Acceso privado</span>
+
+            <h2>Panel del vendedor</h2>
+
+            <p class="muted">
+                Ingresa la clave privada que recibiste
+                al crear la entrega.
+            </p>
+
+        </div>
+
+        <form id="seller-auth-form" class="stack">
+
+            <div class="field">
+                <label for="seller-auth-secret">
+                    Clave privada de vendedor
+                </label>
+
+                <input id="seller-auth-secret"
+                       type="password"
+                       minlength="16"
+                       maxlength="256"
+                       autocomplete="off"
+                       spellcheck="false"
+                       required>
+            </div>
+
+            <div id="auth-error"
+                 class="alert alert-error"
+                 role="alert"
+                 hidden>
+            </div>
+
+            <button type="submit"
+                    class="button button-primary button-block">
+                Acceder a mi entrega
+            </button>
+
+        </form>
+
+        <p class="small muted center">
+            Tu clave nunca se incluye en la URL.
+        </p>
+
+    </div>
+
+</section>
+
+<section id="seller-dashboard"
+         {% if not seller_authenticated %}hidden{% endif %}>
+
+    <header class="deal-heading">
+
+        <span class="eyebrow">Panel privado del vendedor</span>
+
+        <div class="card-header">
+
+            <div class="inline-group">
+
+                <span id="deal-status"
+                      class="badge badge-neutral">
+                    CONSULTANDO ESTADO
+                </span>
+
+                <span id="connection-status" class="connection">
+                    Conectando...
+                </span>
+
+            </div>
+
+            <button id="seller-logout"
+                    type="button"
+                    class="button button-secondary button-small">
+                Cerrar sesión
+            </button>
+
+        </div>
+
+        <h1 id="deal-title">
+            {{ deal_title | default('Entrega protegida', true) }}
+        </h1>
+
+        <p id="deal-description" class="muted"></p>
+
+        <div class="inline-group">
+            <span id="deal-mode" class="small muted"></span>
+            <span id="deal-expiration" class="small muted"></span>
+        </div>
+
+    </header>
+
+    <div id="page-error"
+         class="alert alert-error"
+         role="alert"
+         hidden>
+    </div>
+
+    <div class="grid grid-two">
+
+        <div class="stack">
+
+            <section class="card stack">
+
+                <h2>Estado comercial</h2>
+
+                <div>
+                    <div id="deal-amount" class="amount">—</div>
+                    <span class="amount-currency">MXN</span>
+                </div>
+
+                <div class="metrics">
+
+                    <div class="metric">
+                        <span class="metric-label">
+                            Intentos de PIN
+                        </span>
+
+                        <strong id="pin-attempts"
+                                class="metric-value">
+                            0 / 5
+                        </strong>
+                    </div>
+
+                    <div class="metric">
+                        <span class="metric-label">
+                            Estado de archivos
+                        </span>
+
+                        <strong id="purge-status"
+                                class="metric-value">
+                            —
+                        </strong>
+                    </div>
+
+                    <div class="metric">
+                        <span class="metric-label">
+                            Descargas realizadas
+                        </span>
+
+                        <strong id="seller-download-count"
+                                class="metric-value">
+                            —
+                        </strong>
+                    </div>
+
+                    <div class="metric">
+                        <span class="metric-label">
+                            Verificación de entrega
+                        </span>
+
+                        <strong id="pin-lock-status"
+                                class="metric-value">
+                            —
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="field">
+
+                    <label for="seller-buyer-link">
+                        Enlace público del comprador
+                    </label>
+
+                    <input id="seller-buyer-link" readonly>
+
+                    <button id="seller-copy-link"
+                            type="button"
+                            class="button button-secondary">
+                        Copiar enlace
+                    </button>
+
+                    <a id="seller-open-buyer"
+                       class="button button-secondary"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Abrir vista del comprador
+                    </a>
+
+                </div>
+
+            </section>
+
+            <section id="handoff-verification"
+                     class="card card-paid stack"
+                     hidden>
+
+                <h2>Validar pase de entrega</h2>
+
+                <p class="small muted">
+                    Solicita el PIN o el token dinámico
+                    del comprador para confirmar la entrega.
+                </p>
+
+                <div id="handoff-lock"
+                     class="alert alert-error"
+                     role="alert"
+                     hidden>
+                    Verificación bloqueada.
+                    Se alcanzó el límite de intentos.
+                </div>
+
+                <div id="handoff-controls" class="stack">
+
+                    <div class="tabs"
+                         role="tablist"
+                         aria-label="Método de verificación">
+
+                        <button id="tab-pin"
+                                type="button"
+                                class="tab"
+                                role="tab"
+                                aria-selected="true"
+                                aria-controls="pin-method">
+                            PIN de 6 dígitos
+                        </button>
+
+                        <button id="tab-qr"
+                                type="button"
+                                class="tab"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="qr-method">
+                            Token QR
+                        </button>
+
+                    </div>
+
+                    <form id="verify-handoff-form" class="stack">
+
+                        <div id="pin-method"
+                             class="field"
+                             role="tabpanel"
+                             aria-labelledby="tab-pin">
+
+                            <label for="verify-pin">
+                                PIN del comprador
+                            </label>
+
+                            <input id="verify-pin"
+                                   class="pin-input"
+                                   type="text"
+                                   inputmode="numeric"
+                                   pattern="[0-9]{6}"
+                                   maxlength="6"
+                                   autocomplete="off"
+                                   placeholder="000000"
+                                   required>
+                        </div>
+
+                        <div id="qr-method"
+                             class="field"
+                             role="tabpanel"
+                             aria-labelledby="tab-qr"
+                             hidden>
+
+                            <label for="verify-qr">
+                                Token dinámico del comprador
+                            </label>
+
+                            <textarea id="verify-qr"
+                                      maxlength="4096"
+                                      autocomplete="off"
+                                      spellcheck="false"
+                                      placeholder="Pega el token vigente del pase."
+                                      disabled></textarea>
+
+                        </div>
+
+                        <button type="submit"
+                                class="button button-success button-block">
+                            Verificar y confirmar entrega
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+            <div id="handoff-message"
+                 class="alert alert-info"
+                 role="status"
+                 hidden>
+            </div>
+
+            <section id="seller-delivered"
+                     class="card card-paid"
+                     hidden>
+
+                <span class="badge badge-delivered">
+                    ENTREGADO
+                </span>
+
+                <h2>Entrega confirmada</h2>
+
+                <p class="muted">
+                    La operación ha finalizado.
+                    La evidencia forense permanece disponible.
+                </p>
+
+            </section>
+
+        </div>
+
+        <section class="card stack">
+
+            <span class="eyebrow">Cadena de custodia</span>
+
+            <h2>Auditoría forense en vivo</h2>
+
+            <p class="small muted">
+                Comprueba la secuencia y autenticidad
+                criptográfica de los eventos registrados.
+            </p>
+
+            <button id="verify-chain"
+                    type="button"
+                    class="button button-primary button-block">
+                Verificar integridad de cadena SHA-256
+            </button>
+
+            <div id="forensics-result" class="stack" hidden>
+
+                <span id="chain-badge"
+                      class="badge badge-neutral">
+                </span>
+
+                <div id="chain-message"
+                     class="alert alert-info">
+                </div>
+
+                <div class="metrics">
+
+                    <div class="metric">
+                        <span class="metric-label">
+                            Eventos registrados
+                        </span>
+
+                        <strong id="event-count"
+                                class="metric-value">0</strong>
+                    </div>
+
+                    <div class="metric">
+                        <span class="metric-label">
+                            Emisor del reporte
+                        </span>
+
+                        <strong id="report-issuer"
+                                class="metric-value">Lacre</strong>
+                    </div>
+
+                </div>
+
+                <span id="verified-at" class="small muted"></span>
+
+                <ol id="forensic-timeline"
+                    class="timeline">
+                </ol>
+
+                <a id="forensic-certificate"
+                   class="button button-secondary button-block">
+                    Descargar certificado forense (.json)
+                </a>
+
+                <p class="small muted">
+                    Reporte generado por Lacre.
+                    No constituye una certificación emitida
+                    por una autoridad externa.
+                </p>
+
+            </div>
+
+            <div id="forensics-error"
+                 class="alert alert-error"
+                 role="alert"
+                 hidden>
+            </div>
+
+        </section>
+
+    </div>
+
+</section>
+
+{% endblock %}

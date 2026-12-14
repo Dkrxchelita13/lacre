@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Lacre · Entrega protegida{% endblock %}
+{% block page_name %}buyer{% endblock %}
+
+{% block content %}
+
+<section class="deal-heading">
+
+    <span class="eyebrow">Portal seguro del comprador</span>
+
+    <div class="card-header">
+
+        <span id="deal-status"
+              class="badge badge-neutral">
+            CONSULTANDO ESTADO
+        </span>
+
+        <span id="connection-status" class="connection">
+            Conectando...
+        </span>
+
+    </div>
+
+    <h1 id="deal-title">
+        {{ deal_title | default('Entrega protegida', true) }}
+    </h1>
+
+    <p id="deal-description" class="muted"></p>
+
+    <div class="inline-group">
+        <span id="deal-mode" class="small muted"></span>
+        <span id="deal-expiration" class="small muted"></span>
+    </div>
+
+</section>
+
+<div id="page-error"
+     class="alert alert-error"
+     role="alert"
+     hidden>
+</div>
+
+<div id="buyer-content" class="grid grid-two" hidden>
+
+    <div class="stack">
+
+        <section id="preview-section" class="card stack" hidden>
+
+            <div class="card-header">
+                <h2>Vista previa protegida</h2>
+
+                <span class="badge badge-sealed">
+                    MARCA DE AGUA
+                </span>
+            </div>
+
+            <div class="preview-box">
+
+                <div class="preview-label">
+                    COPIA DE PREVISUALIZACIÓN
+                </div>
+
+                <img id="preview-image"
+                     alt="Vista previa sellada por Lacre"
+                     hidden>
+
+                <iframe id="preview-pdf"
+                        title="Vista previa PDF sellada"
+                        sandbox
+                        hidden>
+                </iframe>
+
+            </div>
+
+            <a id="preview-open"
+               class="button button-secondary"
+               target="_blank"
+               rel="noopener noreferrer">
+                Abrir vista previa
+            </a>
+
+        </section>
+
+        <section id="hash-section" class="card stack" hidden>
+
+            <h3>Identidad criptográfica del original</h3>
+
+            <p class="small muted">
+                Esta huella SHA-256 permite comprobar
+                la integridad del archivo original.
+            </p>
+
+            <div id="original-hash"
+                 class="hash-box">
+            </div>
+
+            <button id="copy-original-hash"
+                    type="button"
+                    class="button button-secondary">
+                Copiar SHA-256
+            </button>
+
+        </section>
+
+        <section id="physical-info" class="card" hidden>
+
+            <h2>Entrega física o servicio</h2>
+
+            <p class="muted">
+                Las instrucciones privadas y el pase dinámico
+                se habilitarán cuando Lacre confirme el pago.
+            </p>
+
+        </section>
+
+    </div>
+
+    <div class="stack">
+
+        <section id="payment-card" class="card card-sealed stack">
+
+            <div class="center">
+
+                <div id="seal-emblem"
+                     class="seal-emblem"
+                     aria-hidden="true">L</div>
+
+                <h2 id="payment-heading">Entrega sellada</h2>
+
+                <div id="deal-amount" class="amount">—</div>
+
+                <span class="amount-currency">MXN</span>
+
+            </div>
+
+            <div id="pending-panel" class="stack" hidden>
+
+                <p class="small muted center">
+                    El contenido solo se libera tras recibir
+                    una confirmación de pago válida.
+                </p>
+
+                <button id="create-charge"
+                        type="button"
+                        class="button button-primary button-block">
+                    Generar cobro CoDi y romper sello
+                </button>
+
+                <div id="payment-qr-panel"
+                     class="qr-wrapper"
+                     hidden>
+
+                    <div id="payment-qr" class="qr-box"></div>
+
+                    <strong>Escanea para pagar</strong>
+
+                    <span class="small muted">
+                        Utiliza una aplicación bancaria compatible.
+                        El estado se actualizará automáticamente.
+                    </span>
+
+                    <a id="payment-link"
+                       class="button button-secondary"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       hidden>
+                        Abrir enlace de pago
+                    </a>
+
+                </div>
+
+                {% if simulator_enabled %}
+
+                    <div class="alert alert-warning">
+                        <strong>Entorno de demostración.</strong>
+                        El QR simulado no representa un cobro
+                        bancario real.
+                    </div>
+
+                    <button id="simulate-payment"
+                            type="button"
+                            class="button button-demo button-block"
+                            hidden>
+                        Simular pago confirmado ($0.01)
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+            <div id="paid-panel" class="stack" hidden>
+
+                <div class="alert alert-success">
+                    <strong>Sello roto · Pago confirmado</strong>
+
+                    <p>
+                        Lacre ha autorizado la entrega
+                        mediante su flujo de verificación.
+                    </p>
+                </div>
+
+                <div id="digital-delivery" class="stack" hidden>
+
+                    <button id="download-original"
+                            type="button"
+                            class="button button-success button-block">
+                        Descargar archivo original sin marca de agua
+                    </button>
+
+                    <div class="field">
+                        <span id="download-counter"
+                              class="small muted">
+                        </span>
+
+                        <progress id="download-progress"
+                                  value="0"
+                                  max="3">
+                        </progress>
+                    </div>
+
+                </div>
+
+                <div id="physical-delivery" class="stack" hidden>
+
+                    <div id="handoff-note-panel"
+                         class="field"
+                         hidden>
+
+                        <span class="field-label">
+                            Instrucciones privadas
+                        </span>
+
+                        <div id="handoff-note"
+                             class="alert alert-success breakable">
+                        </div>
+
+                    </div>
+
+                    <div id="delivery-pin-panel"
+                         class="field"
+                         hidden>
+
+                        <span class="field-label">
+                            PIN de entrega
+                        </span>
+
+                        <div id="delivery-pin"
+                             class="pin-display">
+                        </div>
+
+                    </div>
+
+                    <div id="dynamic-pass"
+                         class="stack"
+                         hidden>
+
+                        <h3 class="center">Pase dinámico</h3>
+
+                        <div class="qr-wrapper">
+
+                            <div id="dynamic-qr"
+                                 class="qr-box">
+                            </div>
+
+                            <div class="timer">
+
+                                <span id="qr-countdown"
+                                      class="timer-value">
+                                    30 s
+                                </span>
+
+                                <progress id="qr-progress"
+                                          max="30"
+                                          value="30">
+                                </progress>
+
+                            </div>
+
+                            <span class="small muted">
+                                Código rotativo de 30 segundos.
+                                Preséntalo al vendedor.
+                            </span>
+
+                        </div>
+
+                        <button id="copy-dynamic-token"
+                                type="button"
+                                class="button button-secondary">
+                            Copiar token del pase
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div id="terminal-panel"
+                 class="alert alert-info"
+                 hidden>
+            </div>
+
+            <div id="payment-error"
+                 class="alert alert-error"
+                 role="alert"
+                 hidden>
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <h3>Verificación independiente</h3>
+
+            <p class="small muted">
+                Una captura de pantalla no acredita un pago.
+                Lacre consulta el estado autorizado por el
+                servidor antes de liberar la entrega.
+            </p>
+
+        </section>
+
+    </div>
+
+</div>
+
+{% endblock %}
