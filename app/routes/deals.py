@@ -1320,7 +1320,7 @@ def simulate_paid(
             {
                 "type": "payment.confirmed",
                 "data": {
-                    "external_payment_id": f"sim_pay_{deal.id}",
+                    "payment_id": f"sim_pay_{deal.id}",
                     "charge_id": deal.pey_charge_id,
                     "amount_cents": deal.amount_cents,
                     "currency": "MXN",
