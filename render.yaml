@@ -1,0 +1,63 @@
+services:
+  - type: web
+    name: lacre
+    runtime: docker
+    plan: starter
+    region: oregon
+
+    dockerfilePath: ./Dockerfile
+
+    healthCheckPath: /health
+
+    numInstances: 1
+
+    disk:
+      name: lacre-storage
+      mountPath: /app/storage
+      sizeGB: 1
+
+    envVars:
+      - key: ENV
+        value: production
+
+      - key: ALLOW_LOCAL_SIMULATOR
+        value: "false"
+
+      - key: LACRE_RATE_LIMIT_ENABLED
+        value: "1"
+
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
+      - key: VAULT_MASTER_KEY
+        sync: false
+
+      - key: SIGNING_SECRET_KEY
+        sync: false
+
+      - key: PEY_API_KEY
+        sync: false
+
+      - key: PEY_WEBHOOK_SECRET
+        sync: false
+
+      - key: APP_BASE_URL
+        sync: false
+
+      - key: DATABASE_URL
+        sync: false
+
+      - key: PEY_API_BASE_URL
+        value: https://api.pey.mx
+
+      - key: PEY_CREATE_CHARGE_PATH
+        value: /v1/charges
+
+      - key: MAX_UPLOAD_MB
+        value: "10"
+
+      - key: MAX_PDF_PAGES
+        value: "20"
+
+      - key: DEFAULT_TTL_HOURS
+        value: "24"
