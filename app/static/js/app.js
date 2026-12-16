@@ -3,6 +3,16 @@
 (() => {
     const $ = (id) => document.getElementById(id);
 
+    // Tema oscuro/claro (boton de base.html) — sin handlers inline (CSP)
+    document.addEventListener("click", (event) => {
+        const el = event.target instanceof Element
+            ? event.target.closest("[data-theme-toggle]")
+            : null;
+        if (el && typeof window.toggleLacreTheme === "function") {
+            window.toggleLacreTheme();
+        }
+    });
+
     const page = document.body.dataset.page;
     const simulator = document.body.dataset.simulator === "true";
     const dealId = document.body.dataset.dealId || "";

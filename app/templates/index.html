@@ -1,324 +1,970 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lacre — Certificación y custodia</title>
+  <script src="/static/js/tailwind-cdn.js"></script>
+  <script src="/static/js/qrcode.min.js"></script>
+  <meta name="lacre-simulator" content="{{ 'true' if simulator_enabled else 'false' }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="/static/js/tailwind-config.js"></script>
+  <style>
+    /* =================================================================
+       DESIGN TOKENS — "Pencil | Penpot Design System"
+       Colores y tipografías extraídas del archivo .penpot.
+       Tema oscuro (d.color.*) por defecto · Tema claro (l.color.*) con toggle
+       ================================================================= */
+    :root {
+      /* Background / Dark */
+      --c-paper: 24 24 26;          /* d.color.background.primary   #18181a */
+      --c-surface: 33 36 38;        /* d.color.background.tertiary  #212426 */
+      --c-sunken: 0 0 0;            /* d.color.background.secondary #000000 */
+      --c-inset: 46 52 52;          /* d.color.background.quaternary#2e3434 */
+      /* Foreground */
+      --c-ink: 255 255 255;         /* d.color.foreground.primary   #ffffff */
+      --c-muted: 143 157 163;       /* d.color.foreground.secondary #8f9da3 */
+      /* Trazos (strokes 1px del archivo: #2e3434 / #8f9da3) */
+      --c-borderline: 46 52 52;
+      --c-hairline: 24 24 26;
+      /* Accent / Dark — carmesí original del prototipo (#9E1B1E) */
+      --c-accent: 158 27 30;          /* #9E1B1E crimson */
+      --c-accent-hover: 122 19 21;    /* #7A1315 crimson dark */
+      --c-accent-edge: 110 17 19;     /* #6E1113 crimson edge */
+      --c-accent-tint: 253 243 243;   /* #FDF3F3 crimson tint */
+      --c-on-accent: 255 255 255;
+      /* Status colors */
+      --c-success: 45 159 143;          /* #2d9f8f */
+      --c-info: 14 155 233;             /* #0e9be9 */
+      --c-warning: 254 72 17;           /* #fe4811 */
+      --c-error: 200 8 87;              /* #c80857 */
+      --c-tertiary: 0 209 184;
+      --c-overlay: 0 0 0 / 0.62;
+    }
+    [data-theme="light"] {
+      /* Background / Light */
+      --c-paper: 255 255 255;       /* l.color.background.primary   #ffffff */
+      --c-surface: 243 244 246;     /* l.color.background.tertiary  #f3f4f6 */
+      --c-sunken: 232 234 238;      /* l.color.background.secondary #e8eaee */
+      --c-inset: 238 240 242;       /* l.color.background.quaternary#eef0f2 */
+      /* Foreground */
+      --c-ink: 24 24 26;
+      --c-muted: 73 94 116;         /* l.color.foreground.secondary #495e74 */
+      /* Accent / Light — mismo carmesí original del prototipo */
+      --c-accent: 158 27 30;           /* #9E1B1E crimson */
+      --c-accent-hover: 122 19 21;     /* #7A1315 crimson dark */
+      --c-accent-edge: 110 17 19;      /* #6E1113 crimson edge */
+      --c-accent-tint: 253 243 243;    /* #FDF3F3 crimson tint */
+      --c-on-accent: 255 255 255;
+      /* Status colors (light) */
+      --c-success: 45 159 143;
+      --c-info: 19 69 170;             /* l.color.accent.secondary  #1345aa */
+      --c-warning: 254 72 17;
+      --c-error: 255 50 119;           /* l.color.accent.error      #ff3277 */
+      --c-tertiary: 140 51 235;
+      --c-overlay: 24 24 26 / 0.45;
+    }
 
-{% block title %}Lacre · Entrega blindada{% endblock %}
-{% block page_name %}index{% endblock %}
+    body {
+      background-color: rgb(var(--c-paper));
+      color: rgb(var(--c-ink));
+      font-family: 'Work Sans', sans-serif;   /* Display/Body del design system */
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
 
-{% block content %}
+    ::selection {
+      background: rgb(var(--c-accent));
+      color: rgb(var(--c-on-accent));
+    }
 
-<section class="hero">
+    :focus-visible {
+      outline: 2px solid rgb(var(--c-accent));
+      outline-offset: 2px;
+    }
 
-    <span class="eyebrow">Confianza verificable</span>
+    .modal-overlay {
+      background: rgb(var(--c-overlay));
+    }
 
-    <h1>
-        Adiós capturas falsas.
-        <span class="accent">Tu entrega, bajo sello.</span>
-    </h1>
+    .logo-blob { fill: rgb(var(--c-accent)); }
+    .logo-inner { stroke: rgb(var(--c-on-accent)); }
 
-    <p>
-        Protege tus archivos, productos y servicios.
-        Lacre solo rompe el sello cuando recibe una
-        confirmación de pago CoDi verificada.
-    </p>
+    /* =========================================================================
+       PANELES: <fieldset> + <legend> (estructura TUI conservada,
+       estilo del design system: relleno surface, trazo 1px, radio 8px)
+       ========================================================================= */
+    fieldset.tui-panel {
+      border: 1px solid rgb(var(--c-borderline));
+      border-radius: 8px;
+      padding: 1rem 1rem 1.15rem 1rem;
+      margin: 0;
+      min-width: 0;
+      background-color: rgb(var(--c-surface));
+      transition: border-color 0.15s ease;
+    }
 
-    <div class="inline-group">
-        <span class="badge badge-sealed">
-            ENTREGA PROTEGIDA
-        </span>
+    @media (min-width: 640px) {
+      fieldset.tui-panel {
+        padding: 1.25rem 1.35rem 1.35rem 1.35rem;
+      }
+    }
 
-        <span class="badge badge-valid">
-            SIN COMISIÓN PROPIA DE LACRE
-        </span>
+    fieldset.tui-panel:focus-within {
+      border-color: rgb(var(--c-accent));
+    }
+
+    fieldset.tui-panel > legend {
+      font-family: 'Work Sans', sans-serif;   /* Headline S 12/500 */
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: rgb(var(--c-accent));
+      padding: 0 0.42rem;
+      margin-left: -0.18rem;
+      line-height: 1;
+      background-color: rgb(var(--c-paper));
+    }
+
+    @media (min-width: 640px) {
+      fieldset.tui-panel > legend {
+        font-size: 0.78rem;
+        padding: 0 0.45rem;
+        margin-left: -0.2rem;
+      }
+    }
+
+    fieldset.tui-bg-surface {
+      background-color: rgb(var(--c-sunken));
+    }
+
+    fieldset.tui-bg-surface > legend {
+      background-color: rgb(var(--c-sunken));
+    }
+
+    /* fieldsets dentro de tarjetas modal (fondo surface) */
+    .bg-surface fieldset.tui-panel > legend {
+      background-color: rgb(var(--c-surface));
+    }
+
+    fieldset.tui-subpanel {
+      border: 1px solid rgb(var(--c-borderline));
+      border-radius: 6px;
+      padding: 0.75rem 0.85rem 0.85rem 0.85rem;
+      margin: 0;
+      min-width: 0;
+      background-color: rgb(var(--c-inset));
+      transition: border-color 0.15s ease;
+    }
+
+    @media (min-width: 640px) {
+      fieldset.tui-subpanel {
+        padding: 0.85rem 1rem 1rem 1rem;
+      }
+    }
+
+    fieldset.tui-subpanel:focus-within {
+      border-color: rgb(var(--c-accent));
+    }
+
+    fieldset.tui-subpanel > legend {
+      font-family: 'Work Sans', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: rgb(var(--c-muted));
+      padding: 0 0.35rem;
+      margin-left: -0.12rem;
+      line-height: 1;
+      background-color: rgb(var(--c-inset));
+    }
+
+    @media (min-width: 640px) {
+      fieldset.tui-subpanel > legend {
+        font-size: 0.72rem;
+        padding: 0 0.4rem;
+        margin-left: -0.15rem;
+      }
+    }
+
+    fieldset.tui-subpanel:focus-within > legend {
+      color: rgb(var(--c-accent));
+    }
+
+    /* =========================================================================
+       SWITCH MECÁNICO CON LERP — acento carmesí #9E1B1E
+       ========================================================================= */
+    .mech-switch-housing {
+      position: relative;
+      display: flex;
+      width: 100%;
+      align-items: center;
+      background-color: rgb(var(--c-sunken));
+      border: 1px solid rgb(var(--c-borderline));
+      border-radius: 8px;
+      padding: 3px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      .mech-switch-housing {
+        display: inline-flex;
+        width: auto;
+      }
+    }
+
+    .mech-switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      height: calc(100% - 6px);
+      background-color: rgb(var(--c-accent));
+      border: 1px solid rgb(var(--c-accent-edge));
+      border-radius: 6px;
+      box-shadow: 0 2px 0 rgb(var(--c-accent-edge)), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      pointer-events: none;
+      will-change: transform, width;
+      transform-origin: center center;
+    }
+
+    .mech-switch-btn {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      text-align: center;
+      font-family: 'Work Sans', sans-serif;
+      transition: color 0.16s ease, transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    @media (min-width: 640px) {
+      .mech-switch-btn {
+        flex: initial;
+      }
+    }
+
+    .mech-switch-btn:active {
+      transform: scale(1.07, 0.89);
+    }
+
+    /* Squash & Stretch elástico */
+    .btn-squash {
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease,
+                  transform 0.28s cubic-bezier(0.34, 1.65, 0.64, 1);
+      will-change: transform;
+    }
+
+    .btn-squash:hover {
+      transform: scale(1.02, 0.98);
+    }
+
+    .btn-squash:active {
+      transform: scale(1.08, 0.88);
+      transition-duration: 0.06s;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* =========================================================================
+       CRONÓMETRO MECÁNICO (REGLETA DESLIZABLE) — ventana sunken, aguja acento
+       ========================================================================= */
+    .kitchen-timer-window {
+      position: relative;
+      height: 52px;
+      background: linear-gradient(180deg,
+        rgb(var(--c-sunken)) 0%,
+        rgb(var(--c-inset)) 22%,
+        rgb(var(--c-inset)) 78%,
+        rgb(var(--c-sunken)) 100%);
+      border: 1px solid rgb(var(--c-borderline));
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: pan-y;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .kitchen-timer-window:hover {
+      border-color: rgb(var(--c-muted));
+    }
+
+    .kitchen-timer-window:active {
+      cursor: grabbing;
+      border-color: rgb(var(--c-accent));
+    }
+
+    .kitchen-timer-needle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background-color: rgb(var(--c-accent));
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .kitchen-timer-needle::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid rgb(var(--c-accent));
+    }
+
+    .kitchen-timer-needle::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 6px solid rgb(var(--c-accent));
+    }
+
+    .kitchen-timer-ruler {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    @keyframes stampDrop {
+      0% { transform: scale(1.38, 0.72) rotate(-6deg); opacity: 0; }
+      45% { transform: scale(0.84, 1.18) rotate(2deg); opacity: 1; }
+      72% { transform: scale(1.07, 0.93) rotate(-1deg); opacity: 1; }
+      88% { transform: scale(0.98, 1.02) rotate(0deg); opacity: 1; }
+      100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: stampDrop 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes modalSquashIn {
+      0% { transform: scale(0.88, 1.1) translateY(10px); opacity: 0; }
+      52% { transform: scale(1.03, 0.97) translateY(-2px); opacity: 1; }
+      78% { transform: scale(0.99, 1.01) translateY(0); opacity: 1; }
+      100% { transform: scale(1, 1) translateY(0); opacity: 1; }
+    }
+    .animate-modal-squash {
+      animation: modalSquashIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-crimson selection:text-onaccent">
+
+  <!-- ===================================================================== -->
+  <!-- HEADER RESPONSIVO: 'lacre' a la izquierda | 'Acerca de nosotros...'   -->
+  <!-- ===================================================================== -->
+  <header class="border-b border-borderline bg-paper/95 backdrop-blur-xs sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-13 sm:h-14 flex items-center justify-between">
+      <a href="#" data-action="noop" class="flex items-center gap-2 sm:gap-2.5 group focus:outline-none">
+        <svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 transition-transform duration-200 group-hover:scale-105" fill="none">
+          <path class="logo-blob" d="M20 2.5C23.8 2.5 26.8 4.4 30 6.2C33.2 8 36.4 10.2 37.3 13.8C38.2 17.4 36.6 21 35.8 24.6C35 28.2 35.1 32.1 32.2 34.5C29.3 36.9 25.3 36.2 21.6 37C17.9 37.8 14.2 39.8 10.9 37.9C7.6 36 6.8 31.9 4.9 28.6C3 25.3 1.1 21.9 1.9 18.2C2.7 14.5 5.8 11.9 8.1 8.9C10.4 5.9 16.2 2.5 20 2.5Z"/>
+          <circle class="logo-inner" cx="20" cy="20" r="11.5" stroke-opacity="0.45" stroke-width="1.1"/>
+          <path class="logo-inner" d="M17.2 13.8V25.5H23.8" stroke-width="2" stroke-linecap="square"/>
+        </svg>
+        <span class="font-serif text-[25px] sm:text-[28px] tracking-tight text-ink leading-none font-medium">lacre</span>
+      </a>
+
+      <div class="flex items-center gap-3 sm:gap-4">
+        <!-- Toggle de tema: d.color.* (oscuro, default) <-> l.color.* (claro) -->
+        <button
+          id="theme-toggle"
+          type="button"
+          data-action="toggle-theme"
+          aria-label="Cambiar tema claro/oscuro"
+          class="btn-squash flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[8px] border border-borderline bg-surface text-muted hover:text-ink hover:border-muted transition-colors cursor-pointer"
+        >
+          <svg id="icon-moon" viewBox="0 0 24 24" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+          </svg>
+          <svg id="icon-sun" viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4.2"/>
+            <path d="M12 2.5v2.4M12 19.1v2.4M4.3 4.3l1.7 1.7M18 18l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.3 19.7 6 18M18 6l1.7-1.7"/>
+          </svg>
+        </button>
+        <button
+          type="button"
+          data-action="open-about"
+          class="font-mono text-[11px] sm:text-xs text-muted hover:text-ink underline decoration-borderline underline-offset-4 hover:decoration-ink transition-colors cursor-pointer py-1"
+        >
+          Acerca de nosotros...
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENIDO PRINCIPAL ADAPTATIVO (MÓVIL → TABLET → ESCRITORIO)          -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-12 sm:pb-16">
+
+    <!-- Indicador de flujo tipográfico: Sellar activo -->
+    <div aria-label="Flujo de custodia" class="flex items-baseline justify-center gap-2.5 sm:gap-3.5 mb-5 sm:mb-8 select-none">
+      <span class="font-mono text-sm sm:text-lg font-bold text-crimson tracking-tight">
+        Sellar
+      </span>
+      <span class="font-mono text-[11px] sm:text-xs text-muted/60">→</span>
+      <span class="font-mono text-xs sm:text-sm font-normal text-muted">
+        Verificar
+      </span>
+      <span class="font-mono text-[11px] sm:text-xs text-muted/60">→</span>
+      <span class="font-mono text-xs sm:text-sm font-normal text-muted">
+        Liberar
+      </span>
     </div>
 
-</section>
+    <!-- =================================================================== -->
+    <!-- VISTA PRINCIPAL: SELLAR                                             -->
+    <!-- =================================================================== -->
+    <section id="view-sellar" class="space-y-4 sm:space-y-6">
 
-<div class="grid grid-two">
-
-    <section class="card card-sealed" id="create-card">
-
-        <div class="card-header">
-            <h2>Crear entrega blindada</h2>
-
-            <span class="badge badge-neutral">
-                SIN REGISTRO
-            </span>
+      <!-- Switch mecánico responsivo (100% ancho en móvil, centrado compacto en escritorio) -->
+      <div class="flex items-center justify-center">
+        <div id="mode-housing" class="mech-switch-housing" role="tablist">
+          <div id="mode-thumb" class="mech-switch-thumb"></div>
+          <button
+            type="button"
+            id="mode-tab-digital"
+            data-action="select-mode" data-arg="digital"
+            class="mech-switch-btn text-[11px] sm:text-xs px-3 sm:px-4 py-1.5 font-semibold text-onaccent"
+          >
+            Archivo digital
+          </button>
+          <button
+            type="button"
+            id="mode-tab-fisica"
+            data-action="select-mode" data-arg="fisica"
+            class="mech-switch-btn text-[11px] sm:text-xs px-3 sm:px-4 py-1.5 font-medium text-ink hover:text-crimson"
+          >
+            Entrega Física
+          </button>
         </div>
+      </div>
 
-        <form id="create-form"
-              class="stack"
-              enctype="multipart/form-data">
+      <!-- ================================================================= -->
+      <!-- PANEL 1: ARCHIVO DIGITAL (1 COLUMNA EN MÓVIL · 12 COLS EN MD+)    -->
+      <!-- ================================================================= -->
+      <fieldset id="panel-archivo-digital" class="tui-panel tui-bg-surface">
+        <legend>Archivo digital</legend>
 
-            <button type="button"
-                    id="load-demo"
-                    class="button button-demo button-block">
-                Cargar Demo $0.01 MXN
-            </button>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-stretch pt-0.5 sm:pt-1">
 
-            <fieldset>
-                <legend>Modalidad de entrega</legend>
+          <!-- Columna Izquierda (7 cols en md+): Zona de carga punteada -->
+          <div class="md:col-span-7 flex">
+            <div
+              id="digital-dropzone"
+              data-action="pick-file"
+              class="w-full border border-dashed border-borderline hover:border-crimson rounded-[8px] bg-paper/45 min-h-[185px] sm:min-h-[230px] p-4 sm:p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-colors"
+            >
+              <input
+                type="file"
+                id="digital-file-input"
+                accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf"
+                class="hidden"
+                
+              />
 
-                <div class="mode-options">
-
-                    <label class="mode-option">
-                        <input type="radio"
-                               name="mode"
-                               value="DIGITAL_FILE"
-                               checked>
-
-                        <strong>Archivo digital</strong>
-                        <span>PNG, JPG o PDF</span>
-                    </label>
-
-                    <label class="mode-option">
-                        <input type="radio"
-                               name="mode"
-                               value="PHYSICAL_HANDOFF">
-
-                        <strong>Entrega física</strong>
-                        <span>Producto o servicio</span>
-                    </label>
-
+              <!-- Estado vacío -->
+              <div id="dropzone-empty" class="flex flex-col items-center">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] border border-crimson/50 bg-surface flex items-center justify-center text-crimson mb-2.5 sm:mb-3">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="square" d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16" />
+                  </svg>
                 </div>
+                <p class="font-mono text-xs font-semibold text-ink">Sube el archivo</p>
+                <p class="font-mono text-[10px] sm:text-[11px] text-muted mt-1">(PNG, JPG, PDF)</p>
+                <p class="font-mono text-[10px] sm:text-[11px] text-muted mt-0.5">Max 2TB</p>
+
+                <button
+                  type="button"
+                  data-action="load-demo"
+                  class="mt-3 sm:mt-4 font-mono text-[10px] sm:text-[11px] text-crimson hover:text-crimson-dark underline underline-offset-4 cursor-pointer"
+                >
+                  [cargar archivo de prueba]
+                </button>
+              </div>
+
+              <!-- Estado con archivo cargado -->
+              <div id="dropzone-filled" class="hidden w-full text-left">
+                <div class="flex items-start justify-between gap-2 border border-borderline bg-surface p-2.5 sm:p-3 rounded-[8px]">
+                  <div class="min-w-0">
+                    <span id="file-ext-tag" class="inline-block font-mono text-[9px] sm:text-[10px] uppercase px-1.5 py-0.5 bg-crimson text-onaccent rounded-[4px] mb-1">PDF</span>
+                    <p id="file-name-label" class="font-mono text-[11px] sm:text-xs font-semibold text-ink truncate">documento.pdf</p>
+                    <p id="file-size-label" class="font-mono text-[10px] sm:text-[11px] text-muted mt-0.5">1.40 MB</p>
+                  </div>
+                  <button
+                    type="button"
+                    data-action="clear-file"
+                    class="font-mono text-xs text-muted hover:text-crimson px-1.5 py-0.5 cursor-pointer"
+                    title="Quitar archivo"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div class="mt-2 font-mono text-[9.5px] sm:text-[10px] text-muted">
+                  <span>SHA-256: </span>
+                  <span id="file-hash-label" class="text-ink break-all">Calculando...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha (5 cols en md+): Monto MXN + Título de la entrega + Descripción pública -->
+          <div class="md:col-span-5 flex flex-col justify-between gap-3">
+            <fieldset class="tui-subpanel">
+              <legend>Monto MXN</legend>
+              <div class="flex items-center pt-0.5">
+                <span class="font-mono text-sm sm:text-base text-muted select-none mr-1 sm:mr-1.5">$</span>
+                <input
+                  type="number"
+                  id="digital-amount-input"
+                  inputmode="decimal"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="0.01"
+                  aria-label="Monto en MXN"
+                  class="w-full font-mono text-base sm:text-lg font-semibold text-ink bg-transparent focus:outline-none placeholder:text-muted/50"
+                />
+                <div class="flex items-center gap-1 ml-1.5 sm:ml-2 shrink-0">
+                  <button
+                    type="button"
+                    data-action="adjust-amount" data-arg="digital-amount-input" data-delta="-1"
+                    aria-label="Disminuir monto"
+                    title="Disminuir monto"
+                    class="btn-squash w-7 h-7 rounded-[8px] border border-borderline hover:border-crimson hover:text-crimson bg-paper text-ink font-mono text-sm font-semibold flex items-center justify-center cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    data-action="adjust-amount" data-arg="digital-amount-input" data-delta="1"
+                    aria-label="Aumentar monto"
+                    title="Aumentar monto"
+                    class="btn-squash w-7 h-7 rounded-[8px] border border-borderline hover:border-crimson hover:text-crimson bg-paper text-ink font-mono text-sm font-semibold flex items-center justify-center cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+                <span class="font-mono text-[11px] sm:text-xs font-semibold text-muted select-none ml-1.5 sm:ml-2 pl-1.5 sm:pl-2 border-l border-borderline">MXN</span>
+              </div>
             </fieldset>
 
-            <div class="field">
-                <label for="title">Título de la entrega</label>
+            <fieldset class="tui-subpanel">
+              <legend>Título de la entrega</legend>
+              <input
+                type="text"
+                id="digital-title-input"
+                maxlength="120"
+                placeholder="Ej. Diseño de identidad visual"
+                class="w-full font-mono text-xs text-ink bg-transparent focus:outline-none placeholder:text-muted/60"
+              />
+            </fieldset>
 
-                <input id="title"
-                       name="title"
-                       maxlength="120"
-                       placeholder="Ej. Diseño de identidad visual"
-                       required>
-            </div>
+            <fieldset class="tui-subpanel">
+              <legend>Descripción pública</legend>
+              <textarea
+                id="digital-desc-input"
+                rows="2"
+                maxlength="2000"
+                placeholder="Alcance visible de la entrega o condiciones..."
+                class="w-full font-mono text-xs text-ink bg-transparent focus:outline-none placeholder:text-muted/60 resize-none"
+              ></textarea>
+            </fieldset>
+          </div>
 
-            <div class="field">
-                <label for="description">
-                    Descripción pública
-                </label>
-
-                <textarea id="description"
-                          name="description"
-                          maxlength="2000"
-                          placeholder="Describe qué recibirá el comprador. No incluyas información confidencial."></textarea>
-            </div>
-
-            <div class="field">
-                <label for="amount-mxn">Importe en MXN</label>
-
-                <input id="amount-mxn"
-                       type="text"
-                       inputmode="decimal"
-                       maxlength="12"
-                       placeholder="150.00"
-                       required>
-
-                <span class="small muted">
-                    Importe mínimo en Lacre: $0.01 MXN.
-                </span>
-            </div>
-
-            <div id="digital-fields" class="field">
-
-                <label for="file">Archivo original</label>
-
-                <input id="file"
-                       name="file"
-                       type="file"
-                       accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf"
-                       required>
-
-                <span class="small muted">
-                    El original se cifra y el comprador
-                    recibe únicamente una vista previa sellada.
-                </span>
-
-                <div id="demo-file-notice"
-                     class="alert alert-info"
-                     hidden>
-                    Imagen de demostración generada.
-                    Puedes sustituirla por tu propio archivo.
-                </div>
-
-            </div>
-
-            <div id="physical-fields" class="field" hidden>
-
-                <label for="handoff-note">
-                    Nota privada de entrega
-                </label>
-
-                <textarea id="handoff-note"
-                          name="handoff_note"
-                          disabled
-                          placeholder="Instrucciones, ubicación o información que se liberará después del pago."></textarea>
-
-                <span class="small muted">
-                    Esta información permanecerá cifrada
-                    hasta que el pago sea confirmado.
-                </span>
-
-            </div>
-
-            <div class="field">
-                <label for="ttl-hours">Vigencia del trato</label>
-
-                <select id="ttl-hours" name="ttl_hours">
-                    <option value="1">1 hora</option>
-                    <option value="6">6 horas</option>
-                    <option value="24" selected>24 horas</option>
-                    <option value="48">48 horas</option>
-                    <option value="168">7 días</option>
-                </select>
-            </div>
-
-            <div id="create-error"
-                 class="alert alert-error"
-                 role="alert"
-                 hidden>
-            </div>
-
-            <button type="submit"
-                    class="button button-primary button-block">
-                Crear entrega blindada
-            </button>
-
-            <p class="small muted center">
-                El servidor verificará el formato del archivo
-                y protegerá el contenido antes de crear el trato.
-            </p>
-
-        </form>
-
-    </section>
-
-    <section id="create-success"
-             class="card card-paid stack"
-             hidden>
-
-        <div class="center">
-            <div class="seal-emblem seal-emblem-open"
-                 aria-hidden="true">L</div>
-
-            <h2>Entrega blindada creada</h2>
-
-            <p class="muted">
-                Comparte el enlace con tu comprador.
-            </p>
         </div>
+      </fieldset>
 
-        <div class="field">
-            <label for="buyer-link">Enlace del comprador</label>
+      <p id="digital-helper-note" class="font-mono text-[9.5px] sm:text-[10px] text-muted text-center">
+        El monto lo defines tú. Se vincula criptográficamente a la huella del archivo.
+      </p>
 
-            <input id="buyer-link" readonly>
+      <!-- ================================================================= -->
+      <!-- PANEL 2: ENTREGA FÍSICA (1 COLUMNA EN MÓVIL · 12 COLS EN MD+)     -->
+      <!-- ================================================================= -->
+      <fieldset id="panel-entrega-fisica" class="tui-panel tui-bg-surface hidden">
+        <legend>Entrega Física</legend>
 
-            <button id="copy-buyer-link"
-                    type="button"
-                    class="button button-secondary">
-                Copiar enlace
-            </button>
-        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-start pt-0.5 sm:pt-1">
 
-        <div class="qr-wrapper">
-            <div id="buyer-link-qr" class="qr-box"></div>
+          <!-- Columna Izquierda (7 cols en md+): Pila 'Input', 'Input 2', 'Input 2' + '+' -->
+          <div class="md:col-span-7 space-y-3 sm:space-y-3.5">
+            <fieldset class="tui-subpanel">
+              <legend>Input</legend>
+              <input
+                type="text"
+                id="phys-input-1"
+                placeholder="Descripción del paquete, sobre o bien físico"
+                class="w-full font-mono text-xs text-ink bg-transparent focus:outline-none placeholder:text-muted/60"
+              />
+            </fieldset>
 
-            <span class="small muted">
-                Escanea para abrir la entrega.
-            </span>
-        </div>
+            <fieldset class="tui-subpanel">
+              <legend>Input 2</legend>
+              <input
+                type="text"
+                id="phys-input-2a"
+                placeholder="Dirección completa de entrega o punto de encuentro"
+                class="w-full font-mono text-xs text-ink bg-transparent focus:outline-none placeholder:text-muted/60"
+              />
+            </fieldset>
 
-        <div class="alert alert-warning">
-            <strong>Guarda tu clave privada de vendedor.</strong>
+            <fieldset class="tui-subpanel">
+              <legend>Input 2</legend>
+              <input
+                type="text"
+                id="phys-input-2b"
+                placeholder="Nombre del destinatario y clave de recepción"
+                class="w-full font-mono text-xs text-ink bg-transparent focus:outline-none placeholder:text-muted/60"
+              />
+            </fieldset>
 
-            <p>
-                Solo se muestra en esta respuesta de creación.
-                No la compartas con el comprador ni la incluyas
-                en enlaces.
-            </p>
-        </div>
+            <!-- Filas 'Input 2' dinámicas agregadas con '+' -->
+            <div id="phys-extra-inputs" class="space-y-3"></div>
 
-        <div id="seller-secret"
-             class="secret-box">
-        </div>
-
-        <button id="copy-seller-secret"
+            <div class="flex justify-end">
+              <button
                 type="button"
-                class="button button-secondary">
-            Copiar clave privada
-        </button>
+                data-action="append-phys"
+                title="Añadir otro Input 2"
+                aria-label="Añadir Input 2"
+                class="btn-squash w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] border border-borderline hover:border-ink bg-surface text-ink font-mono text-sm sm:text-base font-semibold flex items-center justify-center cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
 
-        <div class="actions">
-
-            <a id="open-buyer"
-               class="button button-secondary"
-               target="_blank"
-               rel="noopener noreferrer">
-                Abrir comprador
-            </a>
-
-            <a id="open-seller"
-               class="button button-primary">
-                Abrir panel del vendedor
-            </a>
+          <!-- Columna Derecha (5 cols en md+): Monto editable '$ [ 0.01 ] - + MXN' -->
+          <div class="md:col-span-5 flex flex-col justify-between gap-4">
+            <fieldset class="tui-subpanel">
+              <legend>Monto MXN</legend>
+              <div class="flex items-center pt-0.5">
+                <span class="font-mono text-sm sm:text-base text-muted select-none mr-1 sm:mr-1.5">$</span>
+                <input
+                  type="number"
+                  id="phys-amount-input"
+                  inputmode="decimal"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="0.01"
+                  aria-label="Monto en MXN para entrega física"
+                  class="w-full font-mono text-base sm:text-lg font-semibold text-ink bg-transparent focus:outline-none placeholder:text-muted/50"
+                />
+                <div class="flex items-center gap-1 ml-1.5 sm:ml-2 shrink-0">
+                  <button
+                    type="button"
+                    data-action="adjust-amount" data-arg="phys-amount-input" data-delta="-1"
+                    aria-label="Disminuir monto"
+                    title="Disminuir monto"
+                    class="btn-squash w-7 h-7 rounded-[8px] border border-borderline hover:border-crimson hover:text-crimson bg-paper text-ink font-mono text-sm font-semibold flex items-center justify-center cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    data-action="adjust-amount" data-arg="phys-amount-input" data-delta="1"
+                    aria-label="Aumentar monto"
+                    title="Aumentar monto"
+                    class="btn-squash w-7 h-7 rounded-[8px] border border-borderline hover:border-crimson hover:text-crimson bg-paper text-ink font-mono text-sm font-semibold flex items-center justify-center cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+                <span class="font-mono text-[11px] sm:text-xs font-semibold text-muted select-none ml-1.5 sm:ml-2 pl-1.5 sm:pl-2 border-l border-borderline">MXN</span>
+              </div>
+            </fieldset>
+          </div>
 
         </div>
+      </fieldset>
 
+      <!-- ================================================================= -->
+      <!-- VIGENCIA DEL TRATO (SIEMPRE DEBAJO DEL RECUADRO PRINCIPAL)        -->
+      <!-- ================================================================= -->
+      <fieldset id="panel-vigencia" class="tui-panel tui-bg-surface">
+        <legend>Vigencia del trato</legend>
+
+        <div class="space-y-2.5 pt-0.5">
+          <!-- Fila superior: Presets rápidos + Entrada numérica directa -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-action="set-timer" data-arg="1" class="btn-squash px-2 py-1 rounded-[4px] border border-borderline hover:border-crimson bg-paper font-mono text-[10px] sm:text-[11px] text-ink cursor-pointer">1h</button>
+              <button type="button" data-action="set-timer" data-arg="24" class="btn-squash px-2 py-1 rounded-[4px] border border-borderline hover:border-crimson bg-paper font-mono text-[10px] sm:text-[11px] text-ink cursor-pointer">24h</button>
+              <button type="button" data-action="set-timer" data-arg="72" class="btn-squash px-2 py-1 rounded-[4px] border border-borderline hover:border-crimson bg-paper font-mono text-[10px] sm:text-[11px] text-ink cursor-pointer">3d</button>
+              <button type="button" data-action="set-timer" data-arg="168" class="btn-squash px-2 py-1 rounded-[4px] border border-borderline hover:border-crimson bg-paper font-mono text-[10px] sm:text-[11px] text-ink cursor-pointer">7d</button>
+            </div>
+
+            <!-- Input rápido para escribir directamente -->
+            <div class="flex items-center gap-1.5 bg-paper border border-borderline focus-within:border-crimson rounded-[8px] px-2 py-1">
+              <input
+                type="number"
+                id="timer-value-input"
+                inputmode="numeric"
+                min="1"
+                max="168"
+                value="24"
+                
+                aria-label="Duración de vigencia"
+                class="w-12 font-mono text-xs sm:text-sm font-semibold text-crimson text-right bg-transparent focus:outline-none"
+              />
+              <select
+                id="timer-unit-select"
+                
+                aria-label="Unidad de tiempo"
+                class="font-mono text-[11px] font-medium text-ink bg-transparent focus:outline-none cursor-pointer"
+              >
+                <option value="hours" selected>horas</option>
+                <option value="days">días</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Regleta rectangular deslizable estilo cronómetro -->
+          <div id="kitchen-timer-track" class="kitchen-timer-window" title="Desliza horizontalmente para ajustar la vigencia">
+            <div class="kitchen-timer-needle"></div>
+            <div id="kitchen-timer-ruler" class="kitchen-timer-ruler"></div>
+            <div class="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-sunken to-transparent pointer-events-none z-10"></div>
+            <div class="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-sunken to-transparent pointer-events-none z-10"></div>
+          </div>
+
+          <div class="flex items-center justify-center font-mono text-[10px] sm:text-[11px] text-ink font-medium">
+            <span id="timer-expiry-preview">Vigencia: 24 horas</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- Botón de acción principal: ancho completo en móvil, auto centrado en escritorio -->
+      <div class="flex justify-center pt-1 sm:pt-2">
+        <button
+          type="button"
+          id="stamp-btn"
+          data-action="stamp"
+          class="btn-squash w-full sm:w-auto px-7 py-3 sm:py-2.5 rounded-[8px] bg-crimson hover:bg-crimson-dark text-onaccent font-mono text-xs font-semibold tracking-wide shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+        >
+          Sellar documento / custodia →
+        </button>
+      </div>
     </section>
 
-    <aside class="card">
+  </main>
 
-        <span class="eyebrow">Protocolo Lacre</span>
+  <!-- ===================================================================== -->
+  <!-- MODAL RESPONSIVO: CERTIFICADO CON CÓDIGO QR Y REDES SOCIALES          -->
+  <!-- ===================================================================== -->
+  <div id="modal-cert" class="fixed inset-0 z-50 hidden items-center justify-center p-3.5 sm:p-4 modal-overlay backdrop-blur-[1px]">
+    <div id="modal-cert-card" class="bg-surface border border-muted rounded-[8px] max-w-md sm:max-w-lg w-full p-4 sm:p-5 shadow-xl max-h-[92dvh] overflow-y-auto">
+      <fieldset class="tui-panel tui-bg-surface">
+        <legend>Certificado QR de Lacre</legend>
 
-        <h2>Tres pasos. Una entrega verificable.</h2>
-
-        <div class="feature">
-            <span class="feature-number">01</span>
-
-            <div>
-                <h3>Sellar</h3>
-                <p>
-                    El original se protege mediante AES-256-GCM.
-                    Su huella SHA-256 identifica el contenido.
-                </p>
+        <div class="space-y-3.5 sm:space-y-4 pt-1">
+          <!-- Bloque QR central con sello de lacre -->
+          <div class="flex flex-col items-center justify-center border border-borderline rounded-[8px] bg-paper/70 p-3.5 sm:p-4">
+            <div class="relative bg-paper p-2.5 sm:p-3 border border-ink/15 rounded-[8px] shadow-xs animate-stamp">
+              <div id="cert-qr-container" class="w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center"></div>
             </div>
-        </div>
+            <p id="cert-date-txt" class="font-mono text-[10px] sm:text-[11px] text-muted mt-2.5">15 Dic 2026 · 00:16 CST</p>
+            <span class="font-mono text-[9.5px] sm:text-[10px] text-crimson/90 mt-0.5">Escanea el QR para verificar y liberar custodia</span>
+          </div>
 
-        <div class="feature">
-            <span class="feature-number">02</span>
-
-            <div>
-                <h3>Verificar el cobro</h3>
-                <p>
-                    El servidor comprueba la autenticidad
-                    del webhook y la coincidencia del importe.
-                </p>
+          <!-- Resumen del sello -->
+          <div class="border border-borderline rounded-[8px] bg-paper/60 p-3 sm:p-3.5 space-y-1.5 sm:space-y-2 font-mono text-[11px] sm:text-xs">
+            <div class="flex justify-between gap-2">
+              <span class="text-muted">Modalidad:</span>
+              <span id="cert-mode-txt" class="font-semibold text-ink">Archivo digital</span>
             </div>
-        </div>
-
-        <div class="feature">
-            <span class="feature-number">03</span>
-
-            <div>
-                <h3>Romper el sello</h3>
-                <p>
-                    El comprador recibe el archivo original
-                    o un pase de entrega verificable.
-                </p>
+            <div class="flex justify-between gap-2">
+              <span class="text-muted">Objeto:</span>
+              <span id="cert-detail-txt" class="text-ink truncate text-right max-w-[180px] sm:max-w-[260px]">archivo.pdf</span>
             </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-muted">Monto MXN:</span>
+              <span id="cert-amount-txt" class="font-semibold text-crimson">$0.01 MXN</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-muted">Vigencia:</span>
+              <span id="cert-validity-txt" class="font-medium text-ink">24 horas</span>
+            </div>
+            <div id="cert-extras-box" class="hidden pt-1.5 sm:pt-2 border-t border-borderline">
+              <span class="text-muted block mb-1 text-[10px] sm:text-[11px]">Detalles adicionales:</span>
+              <ul id="cert-extras-ul" class="list-disc list-inside text-[10px] sm:text-[11px] text-ink space-y-0.5"></ul>
+            </div>
+            <div class="pt-1.5 sm:pt-2 border-t border-borderline">
+              <span class="text-muted block mb-1 text-[10px] sm:text-[11px]">SHA-256:</span>
+              <p id="cert-hash-txt" class="text-[10px] sm:text-[11px] text-ink break-all bg-surface p-1.5 sm:p-2 border border-borderline rounded-[4px] leading-snug"></p>
+            </div>
+            <div class="pt-1.5 sm:pt-2 border-t border-borderline">
+              <span class="text-muted block mb-1 text-[10px] sm:text-[11px]">Secreto de vendedor — guárdalo, se pide para verificar y liberar la entrega:</span>
+              <div class="flex items-start gap-1.5">
+                <p id="cert-secret-txt" class="flex-1 font-mono text-[10px] sm:text-[11px] text-ink break-all bg-surface p-1.5 sm:p-2 border border-borderline rounded-[4px] leading-snug select-all"></p>
+                <button
+                  type="button"
+                  data-action="copy-secret"
+                  class="btn-squash shrink-0 px-2 py-1.5 rounded-[4px] border border-borderline hover:border-crimson hover:text-crimson bg-paper text-ink font-mono text-[10px] sm:text-[11px] cursor-pointer"
+                >
+                  Copiar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- PAGO: QR CoDi + simulador local                                    -->
+          <!-- ================================================================= -->
+          <div id="cert-pay-box" class="border border-borderline rounded-[8px] bg-paper/60 p-3 sm:p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-wider text-muted">Pago de la custodia</span>
+              <span id="pay-status-badge" class="font-mono text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-[4px] border border-borderline text-muted">—</span>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-3">
+              <div id="pay-qr-container" class="w-28 h-28 sm:w-32 sm:h-32 bg-white border border-ink/15 rounded-[8px] p-1 flex items-center justify-center shrink-0 font-mono text-[10px] text-muted text-center"></div>
+              <div class="flex-1 w-full space-y-2">
+                <p id="pay-help-txt" class="font-mono text-[10px] sm:text-[11px] text-muted leading-snug">Preparando cobro…</p>
+                <a
+                  id="pay-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hidden btn-squash w-full sm:w-auto text-center px-3 py-1.5 rounded-[8px] border border-borderline hover:border-crimson hover:text-crimson bg-surface text-ink font-mono text-[10px] sm:text-[11px] cursor-pointer"
+                >
+                  Abrir enlace de pago →
+                </a>
+                <button
+                  type="button"
+                  id="pay-sim-btn"
+                  data-action="simulate-pay"
+                  class="hidden btn-squash w-full sm:w-auto px-3 py-1.5 rounded-[8px] border border-crimson bg-crimson-tint text-crimson hover:bg-crimson hover:text-onaccent font-mono text-[10px] sm:text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  Simular pago (desarrollo)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compartir QR por WhatsApp, Facebook y X -->
+          <div class="space-y-1.5">
+            <span class="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-wider text-muted block">Enviar QR por</span>
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                data-action="share" data-arg="whatsapp"
+                class="btn-squash py-2 px-2 rounded-[8px] border border-borderline hover:border-[#25D366] bg-surface text-ink font-mono text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1EBE5D] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12.03 2C6.5 2 2.02 6.48 2.02 12c0 1.77.46 3.49 1.34 5.01L2 22l5.13-1.34A9.96 9.96 0 0012.03 22c5.52 0 10-4.48 10-10S17.55 2 12.03 2zm5.82 14.12c-.24.68-1.41 1.3-1.96 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.01.96.3.15.49.22.56.34.07.13.07.73-.17 1.41z"/>
+                </svg>
+                <span>WhatsApp</span>
+              </button>
+
+              <button
+                type="button"
+                data-action="share" data-arg="facebook"
+                class="btn-squash py-2 px-2 rounded-[8px] border border-borderline hover:border-[#1877F2] bg-surface text-ink font-mono text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1877F2] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/>
+                </svg>
+                <span>Facebook</span>
+              </button>
+
+              <button
+                type="button"
+                data-action="share" data-arg="x"
+                class="btn-squash py-2 px-2 rounded-[8px] border border-borderline hover:border-ink bg-surface text-ink font-mono text-[10px] sm:text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-ink shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+                <span>X</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Copiar al portapapeles, Guardar imagen QR y Cerrar -->
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              data-action="copy-cert"
+              class="btn-squash px-3.5 py-2 rounded-[8px] bg-ink text-paper font-mono text-[11px] sm:text-xs font-medium hover:bg-ink/90 cursor-pointer"
+            >
+              Copiar enlace
+            </button>
+            <button
+              type="button"
+              data-action="save-qr"
+              class="btn-squash px-3.5 py-2 rounded-[8px] border border-crimson bg-crimson-tint text-crimson hover:bg-crimson hover:text-onaccent font-mono text-[11px] sm:text-xs font-semibold cursor-pointer"
+            >
+              Guardar QR
+            </button>
+            <button
+              type="button"
+              data-action="close-cert"
+              class="btn-squash col-span-2 sm:ml-auto px-3 py-1.5 sm:py-2 font-mono text-[11px] sm:text-xs text-muted hover:text-ink cursor-pointer"
+            >
+              Cerrar
+            </button>
+          </div>
         </div>
+      </fieldset>
+    </div>
+  </div>
 
-        <hr class="divider">
+  <!-- ===================================================================== -->
+  <!-- MODAL RESPONSIVO: ACERCA DE NOSOTROS...                               -->
+  <!-- ===================================================================== -->
+  <div id="modal-about" class="fixed inset-0 z-50 hidden items-center justify-center p-3.5 sm:p-4 modal-overlay backdrop-blur-[1px]">
+    <div id="modal-about-card" class="bg-surface border border-muted rounded-[8px] max-w-md sm:max-w-lg w-full p-4 sm:p-5 shadow-xl">
+      <fieldset class="tui-panel tui-bg-surface">
+        <legend>Acerca de nosotros</legend>
 
-        <div class="alert alert-info">
-            <strong>Evidencia forense integrada</strong>
-
-            <p>
-                Cada operación relevante se incorpora a una
-                cadena de custodia criptográfica verificable.
-            </p>
+        <div class="space-y-3 sm:space-y-3.5 pt-1 text-xs text-muted leading-relaxed">
+          <p class="font-serif text-xl sm:text-2xl text-ink leading-snug">
+            Registro de integridad y custodia condicionada para archivos digitales y entregas físicas.
+          </p>
+          <p class="text-[11px] sm:text-xs">
+            En <strong class="text-ink">lacre</strong> tú determinas el valor en <span class="font-mono text-ink">MXN</span> asociado a la entrega o custodia. Cada sello genera una huella criptográfica <span class="font-mono text-ink">SHA-256</span> verificable en cualquier momento antes de autorizar su liberación.
+          </p>
+          <div class="flex justify-end pt-1 sm:pt-2">
+            <button
+              type="button"
+              data-action="close-about"
+              class="btn-squash w-full sm:w-auto px-4 py-2 sm:py-1.5 rounded-[8px] border border-borderline font-mono text-xs text-ink hover:bg-sunken cursor-pointer"
+            >
+              Cerrar
+            </button>
+          </div>
         </div>
+      </fieldset>
+    </div>
+  </div>
 
-    </aside>
+  <!-- Toast responsivo (ancho completo en móvil, esquina inferior derecha en escritorio) -->
+  <div id="toast-box" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-50 hidden items-center gap-2 px-3.5 py-2.5 sm:py-2 rounded-[8px] bg-ink text-paper font-mono text-[11px] sm:text-xs shadow-lg">
+    <span class="w-1.5 h-1.5 rounded-full bg-crimson shrink-0"></span>
+    <span id="toast-msg" class="truncate">Notificación</span>
+  </div>
 
-</div>
-
-{% endblock %}
+  <script src="/static/js/index-app.js"></script>
+</body>
+</html>

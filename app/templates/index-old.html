@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Lacre · Entrega blindada{% endblock %}
+{% block page_name %}index{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+
+    <span class="eyebrow">Confianza verificable</span>
+
+    <h1>
+        Adiós capturas falsas.
+        <span class="accent">Tu entrega, bajo sello.</span>
+    </h1>
+
+    <p>
+        Protege tus archivos, productos y servicios.
+        Lacre solo rompe el sello cuando recibe una
+        confirmación de pago CoDi verificada.
+    </p>
+
+    <div class="inline-group">
+        <span class="badge badge-sealed">
+            ENTREGA PROTEGIDA
+        </span>
+
+        <span class="badge badge-valid">
+            SIN COMISIÓN PROPIA DE LACRE
+        </span>
+    </div>
+
+</section>
+
+<div class="grid grid-two">
+
+    <section class="card card-sealed" id="create-card">
+
+        <div class="card-header">
+            <h2>Crear entrega blindada</h2>
+
+            <span class="badge badge-neutral">
+                SIN REGISTRO
+            </span>
+        </div>
+
+        <form id="create-form"
+              class="stack"
+              enctype="multipart/form-data">
+
+            <button type="button"
+                    id="load-demo"
+                    class="button button-demo button-block">
+                Cargar Demo $0.01 MXN
+            </button>
+
+            <fieldset>
+                <legend>Modalidad de entrega</legend>
+
+                <div class="mode-options">
+
+                    <label class="mode-option">
+                        <input type="radio"
+                               name="mode"
+                               value="DIGITAL_FILE"
+                               checked>
+
+                        <strong>Archivo digital</strong>
+                        <span>PNG, JPG o PDF</span>
+                    </label>
+
+                    <label class="mode-option">
+                        <input type="radio"
+                               name="mode"
+                               value="PHYSICAL_HANDOFF">
+
+                        <strong>Entrega física</strong>
+                        <span>Producto o servicio</span>
+                    </label>
+
+                </div>
+            </fieldset>
+
+            <div class="field">
+                <label for="title">Título de la entrega</label>
+
+                <input id="title"
+                       name="title"
+                       maxlength="120"
+                       placeholder="Ej. Diseño de identidad visual"
+                       required>
+            </div>
+
+            <div class="field">
+                <label for="description">
+                    Descripción pública
+                </label>
+
+                <textarea id="description"
+                          name="description"
+                          maxlength="2000"
+                          placeholder="Describe qué recibirá el comprador. No incluyas información confidencial."></textarea>
+            </div>
+
+            <div class="field">
+                <label for="amount-mxn">Importe en MXN</label>
+
+                <input id="amount-mxn"
+                       type="text"
+                       inputmode="decimal"
+                       maxlength="12"
+                       placeholder="150.00"
+                       required>
+
+                <span class="small muted">
+                    Importe mínimo en Lacre: $0.01 MXN.
+                </span>
+            </div>
+
+            <div id="digital-fields" class="field">
+
+                <label for="file">Archivo original</label>
+
+                <input id="file"
+                       name="file"
+                       type="file"
+                       accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf"
+                       required>
+
+                <span class="small muted">
+                    El original se cifra y el comprador
+                    recibe únicamente una vista previa sellada.
+                </span>
+
+                <div id="demo-file-notice"
+                     class="alert alert-info"
+                     hidden>
+                    Imagen de demostración generada.
+                    Puedes sustituirla por tu propio archivo.
+                </div>
+
+            </div>
+
+            <div id="physical-fields" class="field" hidden>
+
+                <label for="handoff-note">
+                    Nota privada de entrega
+                </label>
+
+                <textarea id="handoff-note"
+                          name="handoff_note"
+                          disabled
+                          placeholder="Instrucciones, ubicación o información que se liberará después del pago."></textarea>
+
+                <span class="small muted">
+                    Esta información permanecerá cifrada
+                    hasta que el pago sea confirmado.
+                </span>
+
+            </div>
+
+            <div class="field">
+                <label for="ttl-hours">Vigencia del trato</label>
+
+                <select id="ttl-hours" name="ttl_hours">
+                    <option value="1">1 hora</option>
+                    <option value="6">6 horas</option>
+                    <option value="24" selected>24 horas</option>
+                    <option value="48">48 horas</option>
+                    <option value="168">7 días</option>
+                </select>
+            </div>
+
+            <div id="create-error"
+                 class="alert alert-error"
+                 role="alert"
+                 hidden>
+            </div>
+
+            <button type="submit"
+                    class="button button-primary button-block">
+                Crear entrega blindada
+            </button>
+
+            <p class="small muted center">
+                El servidor verificará el formato del archivo
+                y protegerá el contenido antes de crear el trato.
+            </p>
+
+        </form>
+
+    </section>
+
+    <section id="create-success"
+             class="card card-paid stack"
+             hidden>
+
+        <div class="center">
+            <div class="seal-emblem seal-emblem-open"
+                 aria-hidden="true">L</div>
+
+            <h2>Entrega blindada creada</h2>
+
+            <p class="muted">
+                Comparte el enlace con tu comprador.
+            </p>
+        </div>
+
+        <div class="field">
+            <label for="buyer-link">Enlace del comprador</label>
+
+            <input id="buyer-link" readonly>
+
+            <button id="copy-buyer-link"
+                    type="button"
+                    class="button button-secondary">
+                Copiar enlace
+            </button>
+        </div>
+
+        <div class="qr-wrapper">
+            <div id="buyer-link-qr" class="qr-box"></div>
+
+            <span class="small muted">
+                Escanea para abrir la entrega.
+            </span>
+        </div>
+
+        <div class="alert alert-warning">
+            <strong>Guarda tu clave privada de vendedor.</strong>
+
+            <p>
+                Solo se muestra en esta respuesta de creación.
+                No la compartas con el comprador ni la incluyas
+                en enlaces.
+            </p>
+        </div>
+
+        <div id="seller-secret"
+             class="secret-box">
+        </div>
+
+        <button id="copy-seller-secret"
+                type="button"
+                class="button button-secondary">
+            Copiar clave privada
+        </button>
+
+        <div class="actions">
+
+            <a id="open-buyer"
+               class="button button-secondary"
+               target="_blank"
+               rel="noopener noreferrer">
+                Abrir comprador
+            </a>
+
+            <a id="open-seller"
+               class="button button-primary">
+                Abrir panel del vendedor
+            </a>
+
+        </div>
+
+    </section>
+
+    <aside class="card">
+
+        <span class="eyebrow">Protocolo Lacre</span>
+
+        <h2>Tres pasos. Una entrega verificable.</h2>
+
+        <div class="feature">
+            <span class="feature-number">01</span>
+
+            <div>
+                <h3>Sellar</h3>
+                <p>
+                    El original se protege mediante AES-256-GCM.
+                    Su huella SHA-256 identifica el contenido.
+                </p>
+            </div>
+        </div>
+
+        <div class="feature">
+            <span class="feature-number">02</span>
+
+            <div>
+                <h3>Verificar el cobro</h3>
+                <p>
+                    El servidor comprueba la autenticidad
+                    del webhook y la coincidencia del importe.
+                </p>
+            </div>
+        </div>
+
+        <div class="feature">
+            <span class="feature-number">03</span>
+
+            <div>
+                <h3>Romper el sello</h3>
+                <p>
+                    El comprador recibe el archivo original
+                    o un pase de entrega verificable.
+                </p>
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="alert alert-info">
+            <strong>Evidencia forense integrada</strong>
+
+            <p>
+                Cada operación relevante se incorpora a una
+                cadena de custodia criptográfica verificable.
+            </p>
+        </div>
+
+    </aside>
+
+</div>
+
+{% endblock %}

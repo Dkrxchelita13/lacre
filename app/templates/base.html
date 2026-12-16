@@ -8,7 +8,7 @@
 
     <meta name="referrer" content="no-referrer">
 
-    <meta name="theme-color" content="#F8F7F4">
+    <meta name="theme-color" content="#18181a">
 
     <meta name="description"
           content="Lacre: bóveda criptográfica de entrega condicional.">
@@ -17,11 +17,19 @@
         {% block title %}Lacre{% endblock %}
     </title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
-          href="/static/css/styles.css">
+          href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 
+    <link rel="stylesheet"
+          href="/static/css/lacre-ds.css">
+
+    <script src="/static/js/theme.js"></script>
     <script src="/static/js/qrcode.min.js" defer></script>
     <script src="/static/js/app.js" defer></script>
+
+    {% block extra_head %}{% endblock %}
 </head>
 
 <body
@@ -31,30 +39,50 @@
     data-seller-authenticated="{{ 'true' if seller_authenticated | default(false) else 'false' }}"
 >
 
-    <header class="topbar">
-        <div class="container topbar-inner">
+    <header class="site-header">
+        <div class="site-header-inner">
 
-            <a href="/" class="brand" aria-label="Lacre, inicio">
-                <span class="brand-seal" aria-hidden="true">L</span>
+            <a href="/" class="brand-link" aria-label="Lacre, inicio">
+                <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                    <path class="logo-blob"
+                          d="M20 2.5C23.8 2.5 26.8 4.4 30 6.2C33.2 8 36.4 10.2 37.3 13.8C38.2 17.4 36.6 21 35.8 24.6C35 28.2 35.1 32.1 32.2 34.5C29.3 36.9 25.3 36.2 21.6 37C17.9 37.8 14.2 39.8 10.9 37.9C7.6 36 6.8 31.9 4.9 28.6C3 25.3 1.1 21.9 1.9 18.2C2.7 14.5 5.8 11.9 8.1 8.9C10.4 5.9 16.2 2.5 20 2.5Z"/>
+                    <circle class="logo-inner" cx="20" cy="20" r="11.5"
+                            stroke-opacity="0.45" stroke-width="1.1"/>
+                    <path class="logo-inner" d="M17.2 13.8V25.5H23.8"
+                          stroke-width="2" stroke-linecap="square"/>
+                </svg>
 
-                <span>
-                    <span class="brand-name">
-                        {{ app_name | default('Lacre') }}
-                    </span>
-
-                    <span class="brand-subtitle">
-                        Bóveda criptográfica de entrega condicional
-                    </span>
+                <span class="brand-name">
+                    {{ app_name | default('lacre') }}
                 </span>
             </a>
 
-            <div class="topbar-actions">
+            <div class="header-actions">
 
                 {% if simulator_enabled %}
                     <span class="badge badge-simulator">
-                        MODO SIMULADOR LOCAL
+                        SIMULADOR
                     </span>
                 {% endif %}
+
+                <button type="button"
+                        class="btn-squash icon-button"
+                        data-theme-toggle
+                        aria-label="Cambiar tema claro/oscuro">
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.6"
+                         stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.6"
+                         stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.2"/>
+                        <path d="M12 2.5v2.4M12 19.1v2.4M4.3 4.3l1.7 1.7M18 18l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.3 19.7 6 18M18 6l1.7-1.7"/>
+                    </svg>
+                </button>
 
                 <a href="/"
                    class="button button-secondary button-small">
@@ -69,17 +97,10 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="footer">
-        <div class="container footer-inner">
-
-            <span>
-                Lacre · Infraestructura de confianza digital
-            </span>
-
-            <span>
-                AES-256-GCM · SHA-256 · Entrega condicional
-            </span>
-
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>lacre · bóveda criptográfica de entrega condicional</span>
+            <span>AES-256-GCM · SHA-256 · CoDi</span>
         </div>
     </footer>
 

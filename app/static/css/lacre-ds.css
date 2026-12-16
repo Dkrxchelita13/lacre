@@ -1,0 +1,1119 @@
+/* =====================================================================
+   LACRE — Design system compartido (portada / comprador / vendedor)
+   "Pencil | Penpot Design System" — tokens del archivo .penpot.
+   Tema oscuro (d.color.*) por defecto · tema claro (l.color.*) con toggle.
+   Acento: carmesí original del prototipo #9E1B1E.
+   ===================================================================== */
+
+:root {
+  /* Background / Dark */
+  --c-paper: 24 24 26;          /* d.color.background.primary   #18181a */
+  --c-surface: 33 36 38;        /* d.color.background.tertiary  #212426 */
+  --c-sunken: 0 0 0;            /* d.color.background.secondary #000000 */
+  --c-inset: 46 52 52;          /* d.color.background.quaternary#2e3434 */
+  /* Foreground */
+  --c-ink: 255 255 255;         /* d.color.foreground.primary   #ffffff */
+  --c-muted: 143 157 163;       /* d.color.foreground.secondary #8f9da3 */
+  /* Trazos 1px del archivo (#2e3434 / #8f9da3) */
+  --c-borderline: 46 52 52;
+  --c-hairline: 24 24 26;
+  /* Accent / Dark — carmesí #9E1B1E */
+  --c-accent: 158 27 30;
+  --c-accent-hover: 122 19 21;  /* #7A1315 */
+  --c-accent-edge: 110 17 19;   /* #6E1113 */
+  --c-accent-tint: 253 243 243; /* #FDF3F3 */
+  --c-on-accent: 255 255 255;
+  /* Status */
+  --c-success: 45 159 143;      /* #2d9f8f */
+  --c-info: 14 155 233;         /* #0e9be9 */
+  --c-warning: 254 72 17;       /* #fe4811 */
+  --c-error: 200 8 87;          /* #c80857 */
+  --c-tertiary: 0 209 184;
+  --c-overlay: 0 0 0 / 0.62;
+}
+
+[data-theme="light"] {
+  /* Background / Light */
+  --c-paper: 255 255 255;
+  --c-surface: 243 244 246;
+  --c-sunken: 232 234 238;
+  --c-inset: 238 240 242;
+  /* Foreground */
+  --c-ink: 24 24 26;
+  --c-muted: 73 94 116;         /* #495e74 */
+  /* Accent / Light — mismo carmesí */
+  --c-accent: 158 27 30;
+  --c-accent-hover: 122 19 21;
+  --c-accent-edge: 110 17 19;
+  --c-accent-tint: 253 243 243;
+  --c-on-accent: 255 255 255;
+  /* Status (light) */
+  --c-success: 45 159 143;
+  --c-info: 19 69 170;          /* #1345aa */
+  --c-warning: 254 72 17;
+  --c-error: 255 50 119;        /* #ff3277 */
+  --c-tertiary: 140 51 235;
+  --c-overlay: 24 24 26 / 0.45;
+}
+
+/* ---------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------- */
+
+/* Reset mínimo (el index ya trae el preflight de Tailwind; estas páginas
+   no). Sin él Chrome aplica 8px de margen al <body> y el sizing
+   content-box hace que width:100% + padding desborden el viewport. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: rgb(var(--c-paper));
+  color: rgb(var(--c-ink));
+  font-family: 'Work Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Los espaciados verticales los controlan los grid/gap del design
+   system; los márgenes UA de encabezados y párrafos sobraban. */
+h1, h2, h3, p {
+  margin: 0;
+}
+
+::selection {
+  background: rgb(var(--c-accent));
+  color: rgb(var(--c-on-accent));
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--c-accent));
+  outline-offset: 2px;
+}
+
+/* app.js alterna el atributo hidden en paneles con utilidades Tailwind:
+   la regla debe ganar a cualquier display. */
+[hidden] {
+  display: none !important;
+}
+
+/* Iconos del toggle de tema: sol en oscuro, luna en claro */
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+.logo-blob { fill: rgb(var(--c-accent)); }
+.logo-inner { stroke: rgb(var(--c-on-accent)); }
+
+/* ---------------------------------------------------------------------
+   Paneles TUI: <fieldset> + <legend> (estructura del prototipo)
+   --------------------------------------------------------------------- */
+
+fieldset.tui-panel {
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 8px;
+  padding: 1rem 1rem 1.15rem 1rem;
+  margin: 0;
+  min-width: 0;
+  background-color: rgb(var(--c-surface));
+  transition: border-color 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  fieldset.tui-panel {
+    padding: 1.25rem 1.35rem 1.35rem 1.35rem;
+  }
+}
+
+fieldset.tui-panel:focus-within {
+  border-color: rgb(var(--c-accent));
+}
+
+fieldset.tui-panel > legend {
+  font-family: 'Work Sans', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgb(var(--c-accent));
+  padding: 0 0.42rem;
+  margin-left: -0.18rem;
+  line-height: 1;
+  background-color: rgb(var(--c-paper));
+}
+
+@media (min-width: 640px) {
+  fieldset.tui-panel > legend {
+    font-size: 0.78rem;
+    padding: 0 0.45rem;
+    margin-left: -0.2rem;
+  }
+}
+
+fieldset.tui-bg-surface {
+  background-color: rgb(var(--c-sunken));
+}
+
+fieldset.tui-bg-surface > legend {
+  background-color: rgb(var(--c-sunken));
+}
+
+fieldset.tui-subpanel {
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 6px;
+  padding: 0.75rem 0.85rem 0.85rem 0.85rem;
+  margin: 0;
+  min-width: 0;
+  background-color: rgb(var(--c-inset));
+  transition: border-color 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  fieldset.tui-subpanel {
+    padding: 0.85rem 1rem 1rem 1rem;
+  }
+}
+
+fieldset.tui-subpanel:focus-within {
+  border-color: rgb(var(--c-accent));
+}
+
+fieldset.tui-subpanel > legend {
+  font-family: 'Work Sans', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: rgb(var(--c-muted));
+  padding: 0 0.35rem;
+  margin-left: -0.12rem;
+  line-height: 1;
+  background-color: rgb(var(--c-inset));
+}
+
+@media (min-width: 640px) {
+  fieldset.tui-subpanel > legend {
+    font-size: 0.72rem;
+    padding: 0 0.4rem;
+    margin-left: -0.15rem;
+  }
+}
+
+fieldset.tui-subpanel:focus-within > legend {
+  color: rgb(var(--c-accent));
+}
+
+/* ---------------------------------------------------------------------
+   Botones — squash elástico del prototipo; un solo acento (carmesí)
+   --------------------------------------------------------------------- */
+
+.btn-squash {
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+              color 0.16s ease,
+              transform 0.28s cubic-bezier(0.34, 1.65, 0.64, 1);
+  will-change: transform;
+}
+
+.btn-squash:hover { transform: scale(1.02, 0.98); }
+
+.btn-squash:active {
+  transform: scale(1.08, 0.88);
+  transition-duration: 0.06s;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.55rem 1rem;
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 8px;
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+              color 0.16s ease, transform 0.16s ease;
+}
+
+.button:hover { border-color: rgb(var(--c-muted)); }
+
+.button:active { transform: scale(0.98, 0.96); }
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+  transform: none;
+}
+
+.button-primary {
+  background-color: rgb(var(--c-accent));
+  border-color: rgb(var(--c-accent-edge));
+  color: rgb(var(--c-on-accent));
+}
+
+.button-primary:hover {
+  background-color: rgb(var(--c-accent-hover));
+  border-color: rgb(var(--c-accent-edge));
+}
+
+.button-secondary:hover {
+  border-color: rgb(var(--c-accent));
+  color: rgb(var(--c-accent));
+}
+
+.button-success {
+  background-color: rgb(var(--c-success) / 0.12);
+  border-color: rgb(var(--c-success) / 0.5);
+  color: rgb(var(--c-success));
+}
+
+.button-success:hover {
+  background-color: rgb(var(--c-success) / 0.2);
+  border-color: rgb(var(--c-success));
+}
+
+/* Acción de demostración: trazos punteados, discreta hasta que importa */
+.button-demo {
+  background-color: transparent;
+  border-style: dashed;
+  border-color: rgb(var(--c-muted) / 0.6);
+  color: rgb(var(--c-muted));
+}
+
+.button-demo:hover {
+  border-color: rgb(var(--c-accent));
+  border-style: dashed;
+  color: rgb(var(--c-accent));
+}
+
+.button-block {
+  display: flex;
+  width: 100%;
+}
+
+.button-small {
+  font-size: 10px;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+}
+
+/* ---------------------------------------------------------------------
+   Formularios — campos mono sobre papel, foco carmesí
+   --------------------------------------------------------------------- */
+
+main input[type="text"],
+main input[type="password"],
+main input[type="number"],
+main input[type="url"],
+main textarea,
+main select {
+  width: 100%;
+  background-color: rgb(var(--c-paper));
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: rgb(var(--c-ink));
+  transition: border-color 0.15s ease;
+}
+
+main input:focus,
+main textarea:focus,
+main select:focus {
+  border-color: rgb(var(--c-accent));
+  outline: none;
+}
+
+main input::placeholder,
+main textarea::placeholder {
+  color: rgb(var(--c-muted) / 0.6);
+}
+
+main input[readonly] {
+  background-color: rgb(var(--c-sunken) / 0.6);
+  color: rgb(var(--c-muted));
+  cursor: text;
+}
+
+main textarea {
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.5;
+}
+
+main input[type="number"]::-webkit-inner-spin-button,
+main input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+main input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.field-label,
+main label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgb(var(--c-muted));
+  margin-bottom: 0.35rem;
+}
+
+/* Nota privada (instrucciones de entrega física del comprador) */
+.note-box {
+  font-size: 13px;
+  line-height: 1.55;
+  background-color: rgb(var(--c-sunken) / 0.7);
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 6px;
+  padding: 0.6rem 0.7rem;
+  color: rgb(var(--c-ink));
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* ---------------------------------------------------------------------
+   Alertas — tintesemantic bajo, un hairline del mismo tono
+   (app.js reescribe className: "alert alert-<kind>", todo va aquí)
+   --------------------------------------------------------------------- */
+
+.alert {
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font-size: 12px;
+  line-height: 1.55;
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+}
+
+.alert p { margin-top: 0.2rem; }
+
+.alert-error {
+  border-color: rgb(var(--c-error) / 0.4);
+  background-color: rgb(var(--c-error) / 0.08);
+}
+
+.alert-error strong { color: rgb(var(--c-error)); }
+
+.alert-success {
+  border-color: rgb(var(--c-success) / 0.4);
+  background-color: rgb(var(--c-success) / 0.08);
+}
+
+.alert-success strong { color: rgb(var(--c-success)); }
+
+.alert-warning {
+  border-color: rgb(var(--c-warning) / 0.4);
+  background-color: rgb(var(--c-warning) / 0.08);
+}
+
+.alert-warning strong { color: rgb(var(--c-warning)); }
+
+.alert-info {
+  border-color: rgb(var(--c-info) / 0.4);
+  background-color: rgb(var(--c-info) / 0.08);
+}
+
+.alert-info strong { color: rgb(var(--c-info)); }
+
+/* ---------------------------------------------------------------------
+   Insignias de estado (app.js: "badge badge-<estado>")
+   --------------------------------------------------------------------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 4px;
+  color: rgb(var(--c-muted));
+  white-space: nowrap;
+}
+
+.badge-neutral { border-color: rgb(var(--c-borderline)); color: rgb(var(--c-muted)); }
+
+.badge-created { border-color: rgb(var(--c-info) / 0.5); color: rgb(var(--c-info)); }
+
+.badge-pending_payment {
+  border-color: rgb(var(--c-warning) / 0.5);
+  color: rgb(var(--c-warning));
+}
+
+.badge-paid { border-color: rgb(var(--c-success) / 0.5); color: rgb(var(--c-success)); }
+
+.badge-delivered {
+  border-color: rgb(var(--c-success) / 0.6);
+  background-color: rgb(var(--c-success) / 0.1);
+  color: rgb(var(--c-success));
+}
+
+.badge-expired {
+  border-style: dashed;
+  border-color: rgb(var(--c-muted) / 0.6);
+  color: rgb(var(--c-muted));
+}
+
+.badge-valid {
+  border-color: rgb(var(--c-success) / 0.6);
+  background-color: rgb(var(--c-success) / 0.1);
+  color: rgb(var(--c-success));
+}
+
+.badge-invalid {
+  border-color: rgb(var(--c-error) / 0.6);
+  background-color: rgb(var(--c-error) / 0.1);
+  color: rgb(var(--c-error));
+}
+
+.badge-sealed {
+  border-color: rgb(var(--c-accent) / 0.6);
+  background-color: rgb(var(--c-accent) / 0.1);
+  color: rgb(var(--c-accent));
+}
+
+.badge-simulator {
+  border-style: dashed;
+  border-color: rgb(var(--c-muted) / 0.5);
+  color: rgb(var(--c-muted));
+}
+
+/* ---------------------------------------------------------------------
+   Conexión en vivo (app.js: "connection" / "connection connection-live")
+   --------------------------------------------------------------------- */
+
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgb(var(--c-muted));
+}
+
+.connection::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: rgb(var(--c-muted) / 0.5);
+}
+
+.connection-live { color: rgb(var(--c-ink)); }
+
+.connection-live::before {
+  background-color: rgb(var(--c-success));
+}
+
+/* ---------------------------------------------------------------------
+   Sello de lacre — cerrado: carmesí; roto: punteado y gris
+   (app.js alterna "seal-emblem-open")
+   --------------------------------------------------------------------- */
+
+.seal-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgb(var(--c-accent) / 0.55);
+  border-radius: 12px;
+  background-color: rgb(var(--c-accent) / 0.1);
+  color: rgb(var(--c-accent));
+  user-select: none;
+  transition: border-color 0.2s ease, color 0.2s ease,
+              background-color 0.2s ease, transform 0.2s ease;
+}
+
+.seal-emblem-open {
+  border-style: dashed;
+  border-color: rgb(var(--c-muted) / 0.5);
+  background-color: transparent;
+  color: rgb(var(--c-muted));
+  transform: rotate(-6deg);
+}
+
+/* El emblema contiene el logo blob del header (SVG) */
+.seal-emblem svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+/* Sello roto: el blob pierde su relleno carmesí y todo
+   pasa a gris apagado (app.js alterna "seal-emblem-open") */
+.seal-emblem-open .logo-blob {
+  fill: rgb(var(--c-muted) / 0.14);
+}
+
+.seal-emblem-open .logo-inner {
+  stroke: rgb(var(--c-muted));
+}
+
+/* payment-card: el campo se tiñe según el estado (app.js togglea) */
+.card-sealed { border-color: rgb(var(--c-borderline)); }
+
+.card-paid { border-color: rgb(var(--c-success) / 0.45); }
+
+/* ---------------------------------------------------------------------
+   Montos, QR, PIN, hash
+   --------------------------------------------------------------------- */
+
+.amount {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgb(var(--c-ink));
+}
+
+.amount-currency {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgb(var(--c-muted));
+  margin-left: 0.3rem;
+}
+
+.qr-frame {
+  display: inline-block;
+  background-color: #ffffff;
+  border: 1px solid rgb(var(--c-ink) / 0.15);
+  border-radius: 8px;
+  padding: 0.6rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.qr-box {
+  line-height: 0;
+  min-width: 120px;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: #555555;
+  text-align: center;
+}
+
+.qr-box svg,
+.qr-box img,
+.qr-box canvas { display: block; }
+
+.pin-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+  text-align: center;
+  background-color: rgb(var(--c-sunken));
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 8px;
+  padding: 0.7rem 0.5rem;
+  color: rgb(var(--c-ink));
+  user-select: all;
+}
+
+.pin-input {
+  text-align: center;
+  font-size: 20px !important;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  font-weight: 600;
+}
+
+.hash-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 1.55;
+  background-color: rgb(var(--c-sunken) / 0.7);
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 6px;
+  padding: 0.6rem 0.7rem;
+  color: rgb(var(--c-ink));
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ---------------------------------------------------------------------
+   Métricas (tiles del panel comercial)
+   --------------------------------------------------------------------- */
+
+.metric-tile {
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 8px;
+  background-color: rgb(var(--c-paper) / 0.5);
+  padding: 0.65rem 0.75rem;
+  min-width: 0;
+}
+
+.metric-tile .metric-label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: rgb(var(--c-muted));
+}
+
+.metric-tile .metric-value {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--c-ink));
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------------
+   Pestañas segmentadas (verificación PIN / QR)
+   --------------------------------------------------------------------- */
+
+.seg-control {
+  display: flex;
+  gap: 3px;
+  background-color: rgb(var(--c-sunken));
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 8px;
+  padding: 3px;
+  user-select: none;
+}
+
+.seg-btn {
+  flex: 1;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(var(--c-muted));
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.seg-btn:hover { color: rgb(var(--c-ink)); }
+
+.seg-btn[aria-selected="true"] {
+  background-color: rgb(var(--c-accent));
+  border-color: rgb(var(--c-accent-edge));
+  color: rgb(var(--c-on-accent));
+}
+
+/* ---------------------------------------------------------------------
+   Línea de tiempo forense (app.js crea .timeline-item/-meta/-hash)
+   --------------------------------------------------------------------- */
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-item {
+  border-left: 2px solid rgb(var(--c-borderline));
+  padding: 0 0 0.9rem 0.9rem;
+  position: relative;
+}
+
+.timeline-item:last-child { padding-bottom: 0.2rem; }
+
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: rgb(var(--c-accent));
+}
+
+.timeline-item h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgb(var(--c-ink));
+  margin: 0;
+}
+
+.timeline-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgb(var(--c-muted));
+  margin-top: 0.15rem;
+}
+
+.timeline-hash {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgb(var(--c-muted));
+  margin-top: 0.4rem;
+}
+
+.timeline-hash > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.small { font-size: 12px; }
+
+.breakable {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ---------------------------------------------------------------------
+   Progreso
+   --------------------------------------------------------------------- */
+
+progress {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: rgb(var(--c-sunken));
+}
+
+progress::-webkit-progress-bar { background-color: rgb(var(--c-sunken)); }
+
+progress::-webkit-progress-value {
+  background-color: rgb(var(--c-accent));
+  transition: width 0.3s ease;
+}
+
+progress::-moz-progress-bar { background-color: rgb(var(--c-accent)); }
+
+/* ---------------------------------------------------------------------
+   Toast (app.js solo escribe texto y alterna hidden)
+   --------------------------------------------------------------------- */
+
+.toast {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  right: 1rem;
+  z-index: 50;
+  background-color: rgb(var(--c-ink));
+  color: rgb(var(--c-paper));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .toast {
+    left: auto;
+    right: 1rem;
+    max-width: 340px;
+  }
+}
+
+/* ---------------------------------------------------------------------
+    Chrome: header / footer / contenedores (shell de base.html)
+    --------------------------------------------------------------------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid rgb(var(--c-borderline));
+  background-color: rgb(var(--c-paper) / 0.95);
+  backdrop-filter: blur(6px);
+}
+
+.site-header-inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: rgb(var(--c-ink));
+}
+
+.brand-link svg {
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: none;
+}
+
+/* Misma fuente que la marca del index: font-serif del design system
+   (Work Sans → Georgia) · text-[25px] sm:text-[28px] · tracking-tight · 500 */
+.brand-name {
+  font-family: 'Work Sans', Georgia, serif;
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+@media (min-width: 640px) {
+  .brand-name { font-size: 28px; }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--c-borderline));
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-muted));
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-button:hover {
+  color: rgb(var(--c-ink));
+  border-color: rgb(var(--c-muted));
+}
+
+.icon-button svg { width: 1rem; height: 1rem; }
+
+.container {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem 1rem;
+  flex: 1;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-footer {
+  border-top: 1px solid rgb(var(--c-borderline));
+}
+
+.site-footer-inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: rgb(var(--c-muted));
+}
+
+/* ---------------------------------------------------------------------
+    Layout de página
+    --------------------------------------------------------------------- */
+
+.page-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .page-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: start;
+  }
+}
+
+.page-grid > *,
+.stack {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.center {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.35rem;
+}
+
+.muted { color: rgb(var(--c-muted)); }
+
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgb(var(--c-muted));
+}
+
+.inline-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+/* Encabezado de entrega (título + estado) */
+.deal-heading {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.deal-heading h1 {
+  font-size: clamp(1.35rem, 3.5vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.deal-heading h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panel-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgb(var(--c-ink));
+}
+
+/* ---------------------------------------------------------------------
+    Piezas de páginas comprador/vendedor
+    --------------------------------------------------------------------- */
+
+.qr-wrapper {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+
+.timer {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  width: min(220px, 100%);
+}
+
+.timer-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: rgb(var(--c-ink));
+}
+
+.preview-box {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.preview-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--c-muted));
+}
+
+.preview-box img,
+.preview-box iframe {
+  width: 100%;
+  border: 1px solid rgb(var(--c-borderline));
+  border-radius: 6px;
+  background-color: rgb(var(--c-sunken));
+}
+
+.preview-box img {
+  max-height: 420px;
+  object-fit: contain;
+}
+
+.preview-box iframe {
+  height: 420px;
+}
+
+/* Métricas del panel vendedor */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Panel de acceso (seller) */
+.auth-panel {
+  max-width: 26rem;
+  margin: 3rem auto;
+}
+
+/* Fila título + acción (seller) */
+.heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.heading-row h1 { flex: 1 1 16rem; }
