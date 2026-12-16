@@ -379,41 +379,6 @@
       document.getElementById('file-hash-label').textContent = currentFileHash;
     }
 
-    async function loadDemoFile() {
-      // Genera un PNG REAL vía canvas: el backend valida los bytes mágicos
-      // del archivo, un objeto simulado no serviría para el multipart.
-      const canvas = document.createElement('canvas');
-      canvas.width = 800;
-      canvas.height = 1000;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#9E1B1E';
-      ctx.fillRect(0, 0, canvas.width, 12);
-      ctx.fillStyle = '#1c1c1c';
-      ctx.font = 'bold 34px monospace';
-      ctx.fillText('LACRE · ARCHIVO DE PRUEBA', 60, 110);
-      ctx.font = '20px monospace';
-      const lines = [
-        'Convenio confidencial 2026',
-        '',
-        `Generado: ${new Date().toISOString()}`,
-        `Semilla: LACRE-DEMO-${Date.now()}`,
-        '',
-        'Este archivo existe solo para probar el',
-        'flujo de sellado digital de Lacre.',
-        '',
-        'Si puedes leer esto, el archivo es valido.'
-      ];
-      lines.forEach((line, i) => ctx.fillText(line, 60, 180 + i * 34));
-
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      const file = new File([blob], 'convenio_confidencial_2026.png', { type: 'image/png' });
-      await handleFileSelect({ target: { files: [file] } });
-      showToast('Archivo de prueba cargado');
-    }
-
     function clearSelectedFile(e) {
       e.stopPropagation();
       currentFile = null;
@@ -645,6 +610,12 @@
       document.getElementById('cert-hash-txt').textContent = rec.hash;
       document.getElementById('cert-secret-txt').textContent = rec.secret || '—';
 
+      // Enlaces de acceso (sin mostrar la URL cruda): comprador y vendedor
+      const sellerLink = document.getElementById('cert-seller-link');
+      const buyerLink = document.getElementById('cert-buyer-link');
+      if (sellerLink) sellerLink.href = rec.sellerUrl || '#';
+      if (buyerLink) buyerLink.href = rec.buyerUrl || '#';
+
       // QR real: apunta al enlace del comprador (la entrada de la custodia)
       renderQR(document.getElementById('cert-qr-container'), rec.buyerUrl || rec.hash, 176);
 
@@ -752,6 +723,22 @@
 
     function copySecret() {
       copyText('cert-secret-txt');
+    }
+
+    async function copySellerLink() {
+      if (!lastCert || !lastCert.sellerUrl) return;
+      try {
+        await navigator.clipboard.writeText(lastCert.sellerUrl);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastCert.sellerUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      playMechanicalClick(600);
+      showToast('Enlace del vendedor copiado');
     }
 
     // Resuelve un token CSS (--c-*) a un color rgb() usable en canvas/SVG
@@ -930,13 +917,13 @@
       'close-cert': () => closeCertModal(),
       'select-mode': el => selectMode(el.dataset.arg),
       'pick-file': () => document.getElementById('digital-file-input').click(),
-      'load-demo': () => loadDemoFile(),
       'clear-file': (el, e) => clearSelectedFile(e),
       'adjust-amount': el => adjustAmount(el.dataset.arg, Number(el.dataset.delta)),
       'append-phys': () => appendPhysicalSubpanel(),
       'set-timer': el => setTimerHours(Number(el.dataset.arg)),
       'stamp': () => stampSeal(),
       'copy-secret': () => copySecret(),
+      'copy-seller': () => copySellerLink(),
       'simulate-pay': () => simulatePayment(),
       'share': el => shareQR(el.dataset.arg),
       'copy-text': el => copyText(el.dataset.arg),
