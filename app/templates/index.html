@@ -6,7 +6,6 @@
   <title>lacre — Certificación y custodia</title>
   <script src="/static/js/tailwind-cdn.js"></script>
   <script src="/static/js/qrcode.min.js"></script>
-  <meta name="lacre-simulator" content="{{ 'true' if simulator_enabled else 'false' }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -854,7 +853,7 @@
           </div>
 
           <!-- ================================================================= -->
-          <!-- PAGO: QR CoDi + simulador local                                    -->
+          <!-- PAGO: QR CoDi                                                    -->
           <!-- ================================================================= -->
           <div id="cert-pay-box" class="border border-borderline rounded-[8px] bg-paper/60 p-3 sm:p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -874,14 +873,6 @@
                 >
                   Abrir enlace de pago →
                 </a>
-                <button
-                  type="button"
-                  id="pay-sim-btn"
-                  data-action="simulate-pay"
-                  class="hidden btn-squash w-full sm:w-auto px-3 py-1.5 rounded-[8px] border border-crimson bg-crimson-tint text-crimson hover:bg-crimson hover:text-onaccent font-mono text-[10px] sm:text-[11px] font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  Simular pago (desarrollo)
-                </button>
               </div>
             </div>
           </div>

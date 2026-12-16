@@ -14,7 +14,6 @@
     });
 
     const page = document.body.dataset.page;
-    const simulator = document.body.dataset.simulator === "true";
     const dealId = document.body.dataset.dealId || "";
 
     const API = /^[a-f0-9]{32}$/.test(dealId)
@@ -23,7 +22,7 @@
 
     const STATUS = {
         CREATED: "SELLADO",
-        PENDING_PAYMENT: "ESPERANDO CODI",
+        PENDING_PAYMENT: "Esperando confirmación",
         PAID: "SELLO ROTO / PAGADO",
         DELIVERED: "ENTREGADO",
         EXPIRED: "EXPIRADO"
@@ -386,24 +385,6 @@
         }
     }
 
-    function setBadge(id, status) {
-        const node = $(id);
-
-        if (!node) {
-            return;
-        }
-
-        const known = Object.hasOwn(STATUS, status);
-
-        node.className = known
-            ? `badge badge-${status.toLowerCase()}`
-            : "badge badge-neutral";
-
-        node.textContent = known
-            ? STATUS[status]
-            : "ESTADO DESCONOCIDO";
-    }
-
     function renderCommon(data) {
         text("deal-title", data.title);
         text("deal-description", data.description || "");
@@ -424,8 +405,6 @@
             "deal-expiration",
             `Vigencia: ${formatDate(data.expires_at)}`
         );
-
-        setBadge("deal-status", data.status);
     }
 
     // =====================================================
@@ -676,18 +655,6 @@
     // SSE y sincronización
     // =====================================================
 
-    function connectionStatus(message, live = false) {
-        const node = $("connection-status");
-
-        if (node) {
-            node.textContent = message;
-
-            node.className = live
-                ? "connection connection-live"
-                : "connection";
-        }
-    }
-
     function refreshState() {
         if (!API || (page === "seller" && !authenticated)) {
             return Promise.resolve();
@@ -782,13 +749,10 @@
     function startRealtime() {
         stopRealtime();
 
-        connectionStatus("Conectando...");
-
         if ("EventSource" in window) {
             eventSource = new EventSource(`${API}/events`);
 
             eventSource.addEventListener("open", () => {
-                connectionStatus("En vivo · SSE", true);
                 void refreshState();
             });
 
@@ -802,10 +766,6 @@
 
             eventSource.addEventListener("deal_updated", onUpdate);
             eventSource.addEventListener("resync", onUpdate);
-
-            eventSource.addEventListener("error", () => {
-                connectionStatus("Sincronización cada 4 s");
-            });
         }
 
         pollTimer = setInterval(async () => {
@@ -1112,18 +1072,6 @@
             setLink("payment-link", paymentURL);
             show("payment-link", Boolean(paymentURL));
 
-            if (simulator && $("simulate-payment")) {
-                show(
-                    "simulate-payment",
-                    data.status === "PENDING_PAYMENT" && hasQR
-                );
-
-                text(
-                    "simulate-payment",
-                    `Simular pago confirmado (${currencyFormatter.format(data.amount_mxn)})`
-                );
-            }
-
         } else {
             renderQR("payment-qr", null);
             setLink("payment-link", null);
@@ -1325,15 +1273,6 @@
                 `${API}/charge`
             );
         });
-
-        if (simulator) {
-            bind("simulate-payment", "click", (event) => {
-                void buyerAction(
-                    event.currentTarget,
-                    `${API}/simulate-paid`
-                );
-            });
-        }
 
         bind("download-original", "click", (event) => {
             void downloadOriginal(event.currentTarget);

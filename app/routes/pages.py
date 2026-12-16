@@ -26,10 +26,6 @@ def _template_context(**kwargs) -> dict:
     return {
         "app_name": settings.APP_NAME,
         "tagline": settings.APP_TAGLINE,
-        "simulator_enabled": (
-            settings.ALLOW_LOCAL_SIMULATOR
-            and not settings.is_production
-        ),
         **kwargs,
     }
 

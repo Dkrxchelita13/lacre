@@ -1,9 +1,3 @@
-    // Configuracion inyectada por el servidor (meta tag, compatible con CSP)
-    window.LACRE = {
-      simulator:
-        document.querySelector('meta[name="lacre-simulator"]')?.content === 'true'
-    };
-
     let currentMode = 'digital';
     let currentFile = null;
     let currentFileHash = '';
@@ -586,8 +580,7 @@
           buyerUrl: created.buyer_url,
           sellerUrl: created.seller_url,
           chargeQrPayload: charge ? (charge.qr_payload || '') : '',
-          chargePaymentUrl: charge ? (charge.payment_url || '') : '',
-          chargeSimulated: charge ? Boolean(charge.simulated) : false
+          chargePaymentUrl: charge ? (charge.payment_url || '') : ''
         };
 
         openCertModal(lastCert);
@@ -644,19 +637,16 @@
       card.classList.add('animate-modal-squash');
     }
 
-    // Seccion de pago: QR CoDi, enlace y (solo en desarrollo) simulador
+    // Seccion de pago: QR CoDi y enlace de cobro
     function renderPayment(rec) {
       const badge = document.getElementById('pay-status-badge');
       const qr = document.getElementById('pay-qr-container');
       const help = document.getElementById('pay-help-txt');
       const link = document.getElementById('pay-link');
-      const simBtn = document.getElementById('pay-sim-btn');
 
       qr.replaceChildren();
       link.classList.add('hidden');
       link.href = '#';
-      simBtn.classList.add('hidden');
-      simBtn.disabled = false;
       badge.textContent = '—';
       badge.className = 'font-mono text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-[4px] border border-borderline text-muted';
 
@@ -673,31 +663,6 @@
       if (rec.chargePaymentUrl) {
         link.href = rec.chargePaymentUrl;
         link.classList.remove('hidden');
-      }
-      if (window.LACRE && window.LACRE.simulator && rec.chargeSimulated) {
-        simBtn.classList.remove('hidden');
-      }
-    }
-
-    async function simulatePayment() {
-      if (!lastCert || !lastCert.dealId) return;
-      const btn = document.getElementById('pay-sim-btn');
-      btn.disabled = true;
-      try {
-        await api(`/api/deals/${lastCert.dealId}/simulate-paid`, { method: 'POST' });
-
-        const badge = document.getElementById('pay-status-badge');
-        badge.textContent = 'Pagado ✓';
-        badge.className = 'font-mono text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-[4px] border border-crimson bg-crimson-tint text-crimson';
-        document.getElementById('pay-help-txt').textContent =
-          'Pago confirmado (simulador local). El sello esta activo: comparte el enlace del comprador.';
-        btn.classList.add('hidden');
-
-        playMechanicalClick(600);
-        showToast('Pago simulado confirmado');
-      } catch (err) {
-        btn.disabled = false;
-        showToast(err.message || 'No fue posible simular el pago.');
       }
     }
 
@@ -924,7 +889,6 @@
       'stamp': () => stampSeal(),
       'copy-secret': () => copySecret(),
       'copy-seller': () => copySellerLink(),
-      'simulate-pay': () => simulatePayment(),
       'share': el => shareQR(el.dataset.arg),
       'copy-text': el => copyText(el.dataset.arg),
       'copy-cert': () => copyCertificate(),

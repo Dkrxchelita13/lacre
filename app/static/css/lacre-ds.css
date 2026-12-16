@@ -278,20 +278,6 @@ fieldset.tui-subpanel:focus-within > legend {
   border-color: rgb(var(--c-success));
 }
 
-/* Acción de demostración: trazos punteados, discreta hasta que importa */
-.button-demo {
-  background-color: transparent;
-  border-style: dashed;
-  border-color: rgb(var(--c-muted) / 0.6);
-  color: rgb(var(--c-muted));
-}
-
-.button-demo:hover {
-  border-color: rgb(var(--c-accent));
-  border-style: dashed;
-  color: rgb(var(--c-accent));
-}
-
 .button-block {
   display: flex;
   width: 100%;
@@ -487,39 +473,6 @@ main label {
   border-color: rgb(var(--c-accent) / 0.6);
   background-color: rgb(var(--c-accent) / 0.1);
   color: rgb(var(--c-accent));
-}
-
-.badge-simulator {
-  border-style: dashed;
-  border-color: rgb(var(--c-muted) / 0.5);
-  color: rgb(var(--c-muted));
-}
-
-/* ---------------------------------------------------------------------
-   Conexión en vivo (app.js: "connection" / "connection connection-live")
-   --------------------------------------------------------------------- */
-
-.connection {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  color: rgb(var(--c-muted));
-}
-
-.connection::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: rgb(var(--c-muted) / 0.5);
-}
-
-.connection-live { color: rgb(var(--c-ink)); }
-
-.connection-live::before {
-  background-color: rgb(var(--c-success));
 }
 
 /* ---------------------------------------------------------------------
@@ -932,24 +885,6 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-}
-
-.site-footer {
-  border-top: 1px solid rgb(var(--c-borderline));
-}
-
-.site-footer-inner {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 1rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.5rem;
-  justify-content: space-between;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: rgb(var(--c-muted));
 }
 
 /* ---------------------------------------------------------------------

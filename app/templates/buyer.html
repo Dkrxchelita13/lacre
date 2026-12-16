@@ -45,12 +45,15 @@
         <section id="preview-section" class="tui-panel" hidden>
             <legend>
                 Vista previa protegida
-                <span class="badge badge-sealed">MARCA DE AGUA</span>
             </legend>
 
             <div class="preview-box">
                 <div class="preview-label">
                     COPIA DE PREVISUALIZACIÓN
+                </div>
+
+                <div class="preview-label">
+                    MARCA DE AGUA
                 </div>
 
                 <img id="preview-image"
@@ -153,22 +156,6 @@
                     </a>
                 </div>
 
-                {% if simulator_enabled %}
-
-                    <div class="alert alert-warning">
-                        <strong>Entorno de demostración.</strong>
-                        El QR simulado no representa un cobro
-                        bancario real.
-                    </div>
-
-                    <button id="simulate-payment"
-                            type="button"
-                            class="button button-demo button-block"
-                            hidden>
-                        Simular pago confirmado ($0.01)
-                    </button>
-
-                {% endif %}
             </div>
 
             <!-- PAGADO -->
@@ -281,16 +268,6 @@
                  role="alert"
                  hidden>
             </div>
-        </fieldset>
-
-        <fieldset class="tui-panel">
-            <legend>Verificación independiente</legend>
-
-            <p class="small muted">
-                Una captura de pantalla no acredita un pago.
-                Lacre consulta el estado autorizado por el
-                servidor antes de liberar la entrega.
-            </p>
         </fieldset>
 
     </div>
